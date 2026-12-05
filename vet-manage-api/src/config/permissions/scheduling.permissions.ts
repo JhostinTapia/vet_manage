@@ -5,6 +5,11 @@ const define = (entries: readonly [PermissionDefinition['key'], string][]): read
 export const SCHEDULING_PERMISSIONS = define([
   ['calendar:read', 'Consultar calendario y detalle de citas'],
   ['branches:read', 'Consultar sucursales, salas y servicios'],
+  ['branches:manage', 'Registrar, modificar y dar de baja sucursales'],
+  ['rooms:read', 'Consultar consultorios y salas de cada sucursal'],
+  ['rooms:manage', 'Registrar, modificar y dar de baja consultorios y salas'],
+  ['services:read', 'Consultar el catálogo de servicios de atención'],
+  ['services:manage', 'Registrar, modificar e inactivar servicios de atención'],
   ['work-schedules:read', 'Consultar horarios base de atención'],
   ['work-schedules:manage', 'Definir horarios base de atención'],
   ['saturday-shifts:read', 'Consultar turnos de sábado'],

@@ -5,11 +5,14 @@ import type { ComponentType } from 'react';
 import { Route } from 'react-router-dom';
 import { RequirePermission } from '../auth/components/require-permission';
 import { BlockRegisterPage } from './blocks/block-register-page';
+import { BranchesPage } from './branches/branches-page';
+import { ClinicServicesPage } from './clinic-services/clinic-services-page';
 import { BlocksPage } from './blocks/blocks-page';
 import { MyAvailabilityPage } from './my-availability/my-availability-page';
 import { SCHEDULING_SECTIONS, type SchedulingPath } from './navigation';
 import { RatesPage } from './rates/rates-page';
 import { ResourcesPage } from './resources/resources-page';
+import { RoomsPage } from './rooms/rooms-page';
 import { SaturdayShiftsPage } from './saturday-shifts/saturday-shifts-page';
 import { WorkSchedulesPage } from './work-schedules/work-schedules-page';
 
@@ -24,6 +27,9 @@ const PAGES: Record<SchedulingPath, ComponentType> = {
   'my-availability': MyAvailabilityPage,
   blocks: BlocksPage,
   rates: RatesPage,
+  'clinic-services': ClinicServicesPage,
+  branches: BranchesPage,
+  rooms: RoomsPage,
 };
 
 // Páginas de una sección que no aparecen en el menú, como los formularios de registro.

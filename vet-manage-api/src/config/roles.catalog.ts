@@ -36,9 +36,12 @@ const clinicalFiles: PermissionKey[] = [
   'clinical-files:create', 'clinical-files:read', 'clinical-files:update', 'clinical-files:remove',
 ];
 
-// Configuración de la agenda: jornadas, turnos de sábado, bloqueos y tarifas.
+// Configuración de la agenda: jornadas, turnos de sábado, bloqueos, tarifas,
+// servicios, sucursales y consultorios.
 const schedulingAdmin: PermissionKey[] = [
-  'branches:read',
+  'branches:read', 'branches:manage',
+  'rooms:read', 'rooms:manage',
+  'services:read', 'services:manage',
   'work-schedules:read', 'work-schedules:manage',
   'saturday-shifts:read', 'saturday-shifts:manage',
   'daily-availability:read',
@@ -134,7 +137,7 @@ export const ROLES: readonly RoleDefinition[] = [
       'species:read', 'breeds:read',
       // Agenda: consulta recursos disponibles y tarifas.
       'calendar:read',
-      'branches:read', 'resources:read-availability', 'rates:read',
+      'branches:read', 'resources:read-availability', 'rates:read', 'services:read',
       'appointments:read', 'appointments:create', 'appointments:cancel', 'appointments:update',
       'work-schedules:read', 'schedule-blocks:read',
     ],
