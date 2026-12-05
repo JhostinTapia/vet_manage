@@ -18,21 +18,21 @@ export class RatesService {
     return this.rates.findServices();
   }
 
-  async save(dto: CreateRateDto) {
+  async save(dto: CreateRateDto, actorId?: string) {
     const service = await this.rates.findService(dto.servicioId);
     if (!service) throw ApiException.badRequest(INACTIVE_SERVICE_RATE_MESSAGE);
 
     const branch = await this.rates.findBranch(dto.sucursalId);
     if (!branch || !branch.estado) throw ApiException.badRequest('La sucursal no está activa');
 
-    return this.rates.upsert(dto.servicioId, dto.sucursalId, dto.importe);
+    return this.rates.upsert(dto.servicioId, dto.sucursalId, dto.importe, actorId);
   }
 
-  async update(id: string, dto: UpdateRateDto) {
+  async update(id: string, dto: UpdateRateDto, actorId?: string) {
     const active = await this.rates.findMany();
     const existing = active.find((rate) => rate.id === id);
     if (!existing) throw ApiException.notFound('Tarifa no encontrada');
-    return this.rates.upsert(existing.servicioId, existing.sucursalId, dto.importe);
+    return this.rates.upsert(existing.servicioId, existing.sucursalId, dto.importe, actorId);
   }
 
   async deactivateService(id: string) {

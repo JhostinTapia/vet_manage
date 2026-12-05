@@ -59,7 +59,7 @@ describe('RatesService', () => {
 
     await expect(ctx.service.save({ servicioId: 's1', sucursalId: 'b1', importe: 20 }))
       .resolves.toEqual({ id: 'r1', importe: 20 });
-    expect(ctx.repository.upsert).toHaveBeenCalledWith('s1', 'b1', 20);
+    expect(ctx.repository.upsert).toHaveBeenCalledWith('s1', 'b1', 20, undefined);
   });
 
   it('permite asignar una tarifa a un servicio inactivo sin habilitar reservas', async () => {
@@ -88,7 +88,7 @@ describe('RatesService', () => {
 
     await expect(ctx.service.update('r1', { importe: 25 }))
       .resolves.toMatchObject({ id: 'r2', importe: 25 });
-    expect(ctx.repository.upsert).toHaveBeenCalledWith('s1', 'b1', 25);
+    expect(ctx.repository.upsert).toHaveBeenCalledWith('s1', 'b1', 25, undefined);
 
     ctx.repository.findActive.mockResolvedValueOnce({ id: 'r2', importe: 25, estado: true });
     await expect(ctx.service.getReservationQuote('s1', 'b1'))
@@ -110,7 +110,7 @@ describe('RatesService', () => {
 
     await expect(ctx.service.update('r1', { importe: 25 }))
       .resolves.toEqual({ id: 'r2', importe: 25 });
-    expect(ctx.repository.upsert).toHaveBeenCalledWith('s1', 'b1', 25);
+    expect(ctx.repository.upsert).toHaveBeenCalledWith('s1', 'b1', 25, undefined);
   });
 
   it('CP-025-03 rechaza reserva si el servicio está inactivo', async () => {

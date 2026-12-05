@@ -281,7 +281,7 @@ describe('HU-001 integracion real aislada', () => {
 
     branchId = (
       await prisma.sucursal.create({
-        data: { nombre: `Sucursal HU003 ${suffix}` },
+        data: { nombre: `Sucursal HU003 ${suffix}`, direccion: 'Dirección de prueba' },
       })
     ).id;
     roomId = (
@@ -294,7 +294,7 @@ describe('HU-001 integracion real aislada', () => {
       })
     ).id;
     const service = await prisma.servicio.create({
-      data: { nombre: `Servicio HU003 ${suffix}`, duracionMaximaMin: 60 },
+      data: { nombre: `Servicio HU003 ${suffix}`, descripcion: 'Servicio de prueba', duracionMaximaMin: 60 },
     });
     serviceId = service.id;
     const tariff = await prisma.tarifa.create({

@@ -234,12 +234,12 @@ describe('HU-003 registrar cita presencial (e2e PostgreSQL)', () => {
       roleIds.push(createdVetRole.id);
     }
 
-    branchId = (await prisma.sucursal.create({ data: { nombre: `Sucursal HU003 ${suffix}` } })).id;
+    branchId = (await prisma.sucursal.create({ data: { nombre: `Sucursal HU003 ${suffix}`, direccion: 'Dirección de prueba' } })).id;
     roomId = (await prisma.sala.create({
       data: { sucursalId: branchId, nombre: `Consultorio HU003 ${suffix}`, tipo: 'CONSULTORIO' },
     })).id;
     const service = await prisma.servicio.create({
-      data: { nombre: `Servicio HU003 ${suffix}`, duracionMaximaMin: 60 },
+      data: { nombre: `Servicio HU003 ${suffix}`, descripcion: 'Servicio de prueba', duracionMaximaMin: 60 },
     });
     serviceId = service.id;
     const tariff = await prisma.tarifa.create({
