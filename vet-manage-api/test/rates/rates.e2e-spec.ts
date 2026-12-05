@@ -27,14 +27,14 @@ describe('RatesService with PostgreSQL (HU-025, e2e)', () => {
     rates = new RatesService(new RateRepository(prisma));
 
     suffix = randomUUID();
-    const branch = await prisma.sucursal.create({ data: { nombre: `Loja HU025 ${suffix}` } });
+    const branch = await prisma.sucursal.create({ data: { nombre: `Loja HU025 ${suffix}`, direccion: 'Dirección de prueba' } });
     branchId = branch.id;
     const room = await prisma.sala.create({
       data: { sucursalId: branch.id, nombre: `Consultorio HU025 ${suffix}` },
     });
     roomId = room.id;
     const service = await prisma.servicio.create({
-      data: { nombre: `Consulta general HU025 ${suffix}`, duracionMaximaMin: 30 },
+      data: { nombre: `Consulta general HU025 ${suffix}`, descripcion: 'Servicio de prueba', duracionMaximaMin: 30 },
     });
     serviceId = service.id;
 

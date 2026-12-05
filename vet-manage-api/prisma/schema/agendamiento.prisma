@@ -78,10 +78,20 @@ enum EstadoOferta {
   VENCIDA
 }
 
+// Movimientos del historial de una tarifa.
+enum TipoCambioTarifa {
+  REGISTRO
+  CAMBIO_IMPORTE
+  INACTIVACION
+  REACTIVACION
+}
+
 // Sucursal
 model Sucursal {
   id            String   @id @default(uuid()) @db.Uuid
   nombre        String   @unique @db.VarChar(100)
+  direccion     String   @db.VarChar(255)
+  // false = dada de baja; conserva sus citas
   estado        Boolean  @default(true)
   creadoEn      DateTime @default(now()) @map("creado_en")
   actualizadoEn DateTime @updatedAt @map("actualizado_en")
@@ -120,7 +130,9 @@ model Sala {
 // La relación opcional con Procedimiento (Módulo 1) se agrega cuando exista.
 model Servicio {
   id                String   @id @default(uuid()) @db.Uuid
+  // Único sin distinguir mayúsculas; se valida en el servicio.
   nombre            String   @unique @db.VarChar(150)
+  descripcion       String   @db.VarChar(500)
   // Duración máxima en minutos; múltiplo de 30.
   duracionMaximaMin Int      @map("duracion_maxima_min")
   estado            Boolean  @default(true)
@@ -135,10 +147,10 @@ model Servicio {
   @@map("servicios")
 }
 
-// Tarifa de un servicio en una sucursal.
-// Un cambio de precio inactiva la tarifa vigente y crea otra, así queda el
-// historial. Solo una tarifa activa por servicio y sucursal (validado en una
-// transacción). Cada cita guarda su propio importeReserva.
+// Tarifa de un servicio en una sucursal: una sola por servicio y sucursal.
+// importe es el precio vigente (o el último, si está inactiva) y fechaVigencia
+// indica desde cuándo rige. Cada cambio se registra en HistorialTarifa.
+// Cada cita guarda su propio importeReserva.
 model Tarifa {
   id            String   @id @default(uuid()) @db.Uuid
   servicioId    String   @map("servicio_id") @db.Uuid
@@ -150,11 +162,32 @@ model Tarifa {
   creadoEn      DateTime @default(now()) @map("creado_en")
   actualizadoEn DateTime @updatedAt @map("actualizado_en")
 
-  servicio Servicio @relation(fields: [servicioId], references: [id], onDelete: Restrict)
-  sucursal Sucursal @relation(fields: [sucursalId], references: [id], onDelete: Restrict)
+  servicio  Servicio          @relation(fields: [servicioId], references: [id], onDelete: Restrict)
+  sucursal  Sucursal          @relation(fields: [sucursalId], references: [id], onDelete: Restrict)
+  historial HistorialTarifa[]
 
+  @@unique([servicioId, sucursalId])
   @@index([servicioId, sucursalId, estado])
   @@map("tarifas")
+}
+
+// Historial de una tarifa: registro, cambios de importe, inactivaciones y
+// reactivaciones. Solo se agregan filas; no se editan ni se eliminan.
+model HistorialTarifa {
+  id              String           @id @default(uuid()) @db.Uuid
+  tarifaId        String           @map("tarifa_id") @db.Uuid
+  tipo            TipoCambioTarifa
+  importeAnterior Decimal?         @map("importe_anterior") @db.Decimal(12, 2)
+  importeNuevo    Decimal?         @map("importe_nuevo") @db.Decimal(12, 2)
+  fechaHora       DateTime         @default(now()) @map("fecha_hora")
+  // Vacío solo en los movimientos anteriores a este historial.
+  realizadoPorId  String?          @map("realizado_por_id") @db.Uuid
+
+  tarifa       Tarifa @relation(fields: [tarifaId], references: [id], onDelete: Restrict)
+  realizadoPor User?  @relation("HistorialTarifaRealizadoPor", fields: [realizadoPorId], references: [id], onDelete: Restrict)
+
+  @@index([tarifaId, fechaHora])
+  @@map("historial_tarifas")
 }
 
 // Jornada autorizada de un veterinario en una sucursal.

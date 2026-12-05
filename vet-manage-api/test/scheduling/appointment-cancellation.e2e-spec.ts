@@ -60,7 +60,7 @@ describe('HU-005 - Cancelación de citas con PostgreSQL', () => {
     }
 
     const branch = await prisma.sucursal.create({
-      data: { nombre: `Sucursal HU005 ${suffix}` },
+      data: { nombre: `Sucursal HU005 ${suffix}`, direccion: 'Dirección de prueba' },
     });
 
     const room = await prisma.sala.create({

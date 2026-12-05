@@ -25,7 +25,7 @@ type AgendamientoSeedTransaction = {
   sucursal: { upsert(args: UpsertArgs): Promise<IdRow> };
   sala: { upsert(args: UpsertArgs): Promise<IdRow> };
   servicio: { upsert(args: UpsertArgs): Promise<IdRow> };
-  tarifa: Delegate;
+  tarifa: { upsert(args: UpsertArgs): Promise<IdRow> };
   horarioBase: Delegate;
   disponibilidadDiaria: Delegate;
   turnoSabado: { upsert(args: UpsertArgs): Promise<IdRow> };
@@ -56,6 +56,7 @@ export const AGENDAMIENTO_DEMO = {
   sucursales: [
     {
       nombre: 'Sucursal Centro',
+      direccion: 'Calle Bolívar y 10 de Agosto, Loja',
       salas: [
         { nombre: 'Consultorio 1', tipo: 'CONSULTORIO' },
         { nombre: 'Consultorio 2', tipo: 'CONSULTORIO' },
@@ -64,6 +65,7 @@ export const AGENDAMIENTO_DEMO = {
     },
     {
       nombre: 'Sucursal Norte',
+      direccion: 'Av. Cuxibamba y Gran Colombia, Loja',
       salas: [
         { nombre: 'Consultorio 1', tipo: 'CONSULTORIO' },
         { nombre: 'Quirófano 1', tipo: 'QUIROFANO' },
@@ -71,11 +73,31 @@ export const AGENDAMIENTO_DEMO = {
     },
   ],
   servicios: [
-    { nombre: 'Consulta general', duracionMaximaMin: 30 },
-    { nombre: 'Consulta de especialidad', duracionMaximaMin: 60 },
-    { nombre: 'Vacunación', duracionMaximaMin: 30 },
-    { nombre: 'Cirugía menor', duracionMaximaMin: 120 },
-    { nombre: 'Emergencia', duracionMaximaMin: 60 },
+    {
+      nombre: 'Consulta general',
+      descripcion: 'Revisión general del estado de salud del paciente.',
+      duracionMaximaMin: 30,
+    },
+    {
+      nombre: 'Consulta de especialidad',
+      descripcion: 'Atención de un veterinario especialista para un problema específico.',
+      duracionMaximaMin: 60,
+    },
+    {
+      nombre: 'Vacunación',
+      descripcion: 'Aplicación de vacunas según el calendario de vacunación del paciente.',
+      duracionMaximaMin: 30,
+    },
+    {
+      nombre: 'Cirugía menor',
+      descripcion: 'Procedimiento quirúrgico de baja complejidad con anestesia local o sedación.',
+      duracionMaximaMin: 120,
+    },
+    {
+      nombre: 'Emergencia',
+      descripcion: 'Atención inmediata de un paciente en estado urgente.',
+      duracionMaximaMin: 60,
+    },
   ],
   tarifas: [
     { servicio: 'Consulta general', sucursal: 'Sucursal Centro', importe: 25 },
@@ -475,7 +497,7 @@ export async function seedAgendamiento(prisma: AgendamientoSeedClient) {
       const saved = await tx.sucursal.upsert({
         where: { nombre: sucursal.nombre },
         update: { estado: true },
-        create: { nombre: sucursal.nombre, estado: true },
+        create: { nombre: sucursal.nombre, direccion: sucursal.direccion, estado: true },
       });
       sucursalIds.set(sucursal.nombre, saved.id);
 
@@ -506,6 +528,7 @@ export async function seedAgendamiento(prisma: AgendamientoSeedClient) {
         },
         create: {
           nombre: servicio.nombre,
+          descripcion: servicio.descripcion,
           duracionMaximaMin: servicio.duracionMaximaMin,
           estado: true,
         },
@@ -522,14 +545,22 @@ export async function seedAgendamiento(prisma: AgendamientoSeedClient) {
         sucursalIds.get(tarifa.sucursal),
         `No se encontró la sucursal ${tarifa.sucursal}`,
       );
-      await findOrCreate(
-        tx.tarifa,
-        { servicioId, sucursalId, estado: true },
-        {
+      // Una tarifa por servicio y sucursal; si ya existe se conserva su importe actual.
+      const fechaVigencia = new Date('2026-11-01T00:00:00.000Z');
+      await tx.tarifa.upsert({
+        where: { servicioId_sucursalId: { servicioId, sucursalId } },
+        update: {},
+        create: {
+          servicioId,
+          sucursalId,
           importe: tarifa.importe,
-          fechaVigencia: new Date('2026-11-01T00:00:00.000Z'),
+          fechaVigencia,
+          estado: true,
+          historial: {
+            create: { tipo: 'REGISTRO', importeNuevo: tarifa.importe, fechaHora: fechaVigencia },
+          },
         },
-      );
+      });
     }
 
     const horarioIds = new Map<string, string>();

@@ -88,6 +88,7 @@ model User {
   reembolsosAutorizados  OrdenReembolso[]   @relation("OrdenReembolsoAutorizadaPor")
   devolucionesRealizadas Devolucion[]       @relation("DevolucionRealizadaPor")
   ofertasTurno           OfertaTurno[]      @relation("OfertaTurnoVeterinario")
+  historialTarifas       HistorialTarifa[]  @relation("HistorialTarifaRealizadoPor")
   notifications          Notification[]
 
   @@index([status])

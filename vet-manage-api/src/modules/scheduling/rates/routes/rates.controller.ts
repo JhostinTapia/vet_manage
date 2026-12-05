@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import { success } from '../../../../common/errors/api-response.js';
 import { RequirePermissions } from '../../../identity/decorators/require-permissions.decorator.js';
+import type { AuthenticatedRequest } from '../../../identity/types/authenticated-request.js';
 import { CreateRateDto } from '../dtos/create-rate.dto.js';
 import { UpdateRateDto } from '../dtos/update-rate.dto.js';
 import { RatesService } from '../services/rates.service.js';
@@ -23,14 +24,14 @@ export class RatesController {
 
   @Post()
   @RequirePermissions('rates:manage')
-  async create(@Body() dto: CreateRateDto) {
-    return success(await this.rates.save(dto), 'Tarifa registrada correctamente');
+  async create(@Body() dto: CreateRateDto, @Req() request: AuthenticatedRequest) {
+    return success(await this.rates.save(dto, request.user?.id), 'Tarifa registrada correctamente');
   }
 
   @Patch(':id')
   @RequirePermissions('rates:manage')
-  async update(@Param('id') id: string, @Body() dto: UpdateRateDto) {
-    return success(await this.rates.update(id, dto), 'Tarifa actualizada correctamente');
+  async update(@Param('id') id: string, @Body() dto: UpdateRateDto, @Req() request: AuthenticatedRequest) {
+    return success(await this.rates.update(id, dto, request.user?.id), 'Tarifa actualizada correctamente');
   }
 
   @Patch('services/:id/deactivate')

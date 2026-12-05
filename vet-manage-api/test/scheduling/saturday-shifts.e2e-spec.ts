@@ -26,8 +26,8 @@ describe('CP-024 pruebas reales de persistencia en vet_manage_hu024', () => {
     service = new SaturdayShiftService(new SaturdayShiftRepository(prisma));
     suffix = randomUUID();
 
-    const loja = await prisma.sucursal.create({ data: { nombre: `Loja ${suffix}` } });
-    const vilcabamba = await prisma.sucursal.create({ data: { nombre: `Vilcabamba ${suffix}` } });
+    const loja = await prisma.sucursal.create({ data: { nombre: `Loja ${suffix}`, direccion: 'Dirección de prueba' } });
+    const vilcabamba = await prisma.sucursal.create({ data: { nombre: `Vilcabamba ${suffix}`, direccion: 'Dirección de prueba' } });
     lojaId = loja.id;
     vilcabambaId = vilcabamba.id;
     branchIds = [lojaId, vilcabambaId];
