@@ -116,4 +116,18 @@ describe('ClinicServicesPage - catálogo de servicios', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No tiene permisos para realizar esta acción');
   });
+
+  it('el gerente ve "Modificar" en cada servicio; la recepcionista no', async () => {
+    permissions = new Set(MANAGER);
+    const { unmount } = renderPage();
+    expect(await screen.findByRole('link', { name: 'Modificar Consulta general' }))
+      .toHaveAttribute('href', '/appointments/clinic-services/Consulta general/edit');
+    unmount();
+
+    permissions = new Set(RECEPTIONIST);
+    renderPage();
+    await screen.findByText('Consulta general');
+    expect(screen.queryByRole('link', { name: /^Modificar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Acciones' })).not.toBeInTheDocument();
+  });
 });

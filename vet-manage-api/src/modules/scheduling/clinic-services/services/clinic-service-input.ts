@@ -13,6 +13,8 @@ export const CLINIC_SERVICE_MESSAGES = {
   descripcionTooLong: `La descripción no puede superar ${DESCRIPCION_MAX} caracteres`,
   duracionInvalid: 'Seleccione una duración máxima en períodos de 30 minutos (hasta 4 horas)',
   duplicated: 'Ya existe un servicio con ese nombre',
+  notFound: 'El servicio no existe',
+  noChanges: 'No hay cambios para guardar',
   invalid: 'Revise los datos del servicio',
 } as const;
 

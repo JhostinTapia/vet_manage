@@ -99,7 +99,7 @@ export function ClinicServicesPage() {
             <strong>{filtering ? NO_RESULTS_MESSAGE : 'Todavía no hay servicios registrados'}</strong>
           </div>
         ) : (
-          <ClinicServicesTable services={services} />
+          <ClinicServicesTable services={services} canManage={canManage} />
         )}
       </div>
     </section>

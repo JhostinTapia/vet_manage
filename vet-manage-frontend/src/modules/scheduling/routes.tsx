@@ -6,6 +6,7 @@ import { Route } from 'react-router-dom';
 import { RequirePermission } from '../auth/components/require-permission';
 import { BlockRegisterPage } from './blocks/block-register-page';
 import { BranchesPage } from './branches/branches-page';
+import { ClinicServiceModifyPage } from './clinic-services/clinic-service-modify-page';
 import { ClinicServiceRegisterPage } from './clinic-services/clinic-service-register-page';
 import { ClinicServicesPage } from './clinic-services/clinic-services-page';
 import { BlocksPage } from './blocks/blocks-page';
@@ -37,6 +38,7 @@ const PAGES: Record<SchedulingPath, ComponentType> = {
 const SUBPAGES: { path: string; permission: string; Page: ComponentType }[] = [
   { path: 'blocks/new', permission: 'schedule-blocks:create', Page: BlockRegisterPage },
   { path: 'clinic-services/new', permission: 'services:manage', Page: ClinicServiceRegisterPage },
+  { path: 'clinic-services/:id/edit', permission: 'services:manage', Page: ClinicServiceModifyPage },
   { path: 'appointments/new', permission: 'appointments:create', Page: AppointmentRegisterRoute },
   { path: 'appointments/:id/edit', permission: 'appointments:update', Page: AppointmentModifyPage },
 ];
