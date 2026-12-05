@@ -6,3 +6,30 @@
   .clinic-services-page .page-heading { flex-wrap: wrap; align-items: flex-start; }
   .clinic-services-page .form-problem { margin: 0 18px 18px; }
 }
+
+/* Catálogo */
+.clinic-services-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; padding: 18px 24px; border-bottom: 1px solid #eef1f4; }
+.clinic-services-filters .search-field { flex: 1 1 260px; }
+.clinic-services-filters__status { flex: 0 0 200px; }
+.clinic-services-error { margin: 18px 24px; padding: 12px 14px; border: 1px solid #fecdca; border-radius: 8px; color: #b42318; background: #fef3f2; font-size: 13px; }
+.clinic-services-table th:first-child, .clinic-services-table td:first-child { padding-left: 24px; }
+.clinic-services-table th:last-child, .clinic-services-table td:last-child { padding-right: 24px; }
+.clinic-services-table td { vertical-align: top; }
+/* Ancho moderado: los nombres largos pasan a otra línea en vez de ensanchar la columna. */
+.clinic-services-table__name { width: 200px; min-width: 160px; max-width: 220px; }
+.clinic-services-table__name strong { line-height: 1.35; overflow-wrap: anywhere; }
+.clinic-services-table__name span { display: block; margin-top: 4px; color: #9aa4ae; font-size: 10px; }
+.clinic-services-table__description { min-width: 220px; max-width: 380px; line-height: 1.45; }
+.service-status { display: inline-flex; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.service-status--active { color: #1f7a53; background: #e8f7f0; }
+.service-status--inactive { color: #c2414b; background: #fdecec; }
+.service-no-rate { color: #9aa5b0; font-style: italic; white-space: nowrap; }
+.service-branches { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.service-branches li { white-space: nowrap; }
+.service-branches b { color: #277e5b; font-weight: 750; }
+
+@media (max-width: 560px) {
+  .clinic-services-filters { padding: 16px; }
+  .clinic-services-filters__status { flex: 1 1 100%; }
+  .clinic-services-error { margin: 16px; }
+}

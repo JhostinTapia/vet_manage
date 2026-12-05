@@ -38,6 +38,25 @@ export class ClinicServiceRepository {
     });
   }
 
+  // Catálogo en orden alfabético. Cada servicio trae las sucursales activas donde tiene tarifa activa.
+  list(filter: { nombre?: string; estado?: boolean }) {
+    return this.prisma.servicio.findMany({
+      where: {
+        ...(filter.nombre ? { nombre: { contains: filter.nombre, mode: 'insensitive' } } : {}),
+        ...(filter.estado === undefined ? {} : { estado: filter.estado }),
+      },
+      orderBy: { nombre: 'asc' },
+      select: {
+        ...CLINIC_SERVICE_SELECT,
+        tarifas: {
+          where: { estado: true, sucursal: { estado: true } },
+          orderBy: { sucursal: { nombre: 'asc' } },
+          select: { importe: true, sucursal: { select: { id: true, nombre: true } } },
+        },
+      },
+    });
+  }
+
   create(data: ValidClinicService, db: Db): Promise<ClinicServiceRecord> {
     return db.servicio.create({ data: { ...data, estado: true }, select: CLINIC_SERVICE_SELECT });
   }
