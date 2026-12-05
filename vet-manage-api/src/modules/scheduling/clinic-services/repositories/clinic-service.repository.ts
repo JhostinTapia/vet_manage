@@ -45,6 +45,16 @@ export class ClinicServiceRepository {
     return db.servicio.findUnique({ where: { id }, select: CLINIC_SERVICE_SELECT });
   }
 
+  // Cambia el estado solo si el servicio está en el estado contrario; devuelve cuántos registros cambió.
+  // Las citas y las tarifas del servicio no se tocan.
+  async setStatus(id: string, estado: boolean): Promise<number> {
+    const { count } = await this.prisma.servicio.updateMany({
+      where: { id, estado: !estado },
+      data: { estado },
+    });
+    return count;
+  }
+
   // Solo cambia nombre, descripción y duración; las citas y tarifas del servicio no se tocan.
   update(id: string, data: ValidClinicService, db: Db): Promise<ClinicServiceRecord> {
     return db.servicio.update({ where: { id }, data, select: CLINIC_SERVICE_SELECT });
