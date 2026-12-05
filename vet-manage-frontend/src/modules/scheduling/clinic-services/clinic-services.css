@@ -1,0 +1,8 @@
+.clinic-services-page .page-heading .button { flex-shrink: 0; white-space: nowrap; }
+.clinic-services-page .form-problem { margin: 0 32px 20px; padding: 13px 15px; border: 1px solid #f3c9cc; border-radius: 9px; color: #b94d54; background: #fff6f6; font-size: 12px; }
+.clinic-services-page .field textarea + small { color: #9aa5b0; font-size: 10px; font-weight: 450; }
+
+@media (max-width: 560px) {
+  .clinic-services-page .page-heading { flex-wrap: wrap; align-items: flex-start; }
+  .clinic-services-page .form-problem { margin: 0 18px 18px; }
+}
