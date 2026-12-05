@@ -2,13 +2,17 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ToastContext } from '../../../common/components/toast-context';
 import { clinicServicesApi } from './clinic-services-api';
 import { ClinicServicesPage, NO_RESULTS_MESSAGE } from './clinic-services-page';
 import type { ClinicServiceCatalogItem } from './types';
 
 let permissions = new Set<string>();
 vi.mock('../../auth/auth-context', () => ({ useAuth: () => ({ hasPermission: (key: string) => permissions.has(key) }) }));
-vi.mock('./clinic-services-api', () => ({ clinicServicesApi: { list: vi.fn() } }));
+vi.mock('./clinic-services-api', () => ({ clinicServicesApi: { list: vi.fn(), inactivate: vi.fn(), reactivate: vi.fn() } }));
+
+const showToast = vi.fn();
+const confirm = vi.fn(async () => true); // no se usa: el estado se confirma en el modal propio
 
 const MANAGER = ['services:read', 'services:manage'];
 const RECEPTIONIST = ['services:read'];
@@ -35,7 +39,12 @@ const CATALOG = [
   service('Emergencia', false, [{ id: 'loja', nombre: 'Loja', importe: '25.00' }]),
 ];
 
-const renderPage = () => render(<MemoryRouter><ClinicServicesPage /></MemoryRouter>);
+const renderPage = () =>
+  render(
+    <ToastContext.Provider value={{ showToast, dismissToast: vi.fn(), confirm }}>
+      <MemoryRouter><ClinicServicesPage /></MemoryRouter>
+    </ToastContext.Provider>,
+  );
 const rowOf = (name: string) => screen.getByText(name).closest('tr') as HTMLElement;
 
 describe('ClinicServicesPage - catálogo de servicios', () => {
@@ -129,5 +138,77 @@ describe('ClinicServicesPage - catálogo de servicios', () => {
     await screen.findByText('Consulta general');
     expect(screen.queryByRole('link', { name: /^Modificar/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Acciones' })).not.toBeInTheDocument();
+  });
+
+  it('Inactivar un servicio: abre la confirmación, lo inactiva, avisa y recarga el catálogo', async () => {
+    permissions = new Set(MANAGER);
+    vi.mocked(clinicServicesApi.inactivate).mockResolvedValue({} as never);
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Inactivar Consulta general' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Inactivar servicio' });
+    expect(within(dialog).getByText('Consulta general')).toBeInTheDocument();
+    expect(within(dialog).getByText('Con tarifa en Loja, Vilcabamba')).toBeInTheDocument();
+    expect(within(dialog).getByText(/No se podrán registrar citas nuevas/)).toBeInTheDocument();
+    expect(within(dialog).getByText('Activo')).toBeInTheDocument();
+    expect(within(dialog).getByText('Inactivo')).toBeInTheDocument();
+    expect(clinicServicesApi.inactivate).not.toHaveBeenCalled();
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
+
+    expect(clinicServicesApi.inactivate).toHaveBeenCalledWith('Consulta general');
+    expect(showToast).toHaveBeenCalledWith('Servicio inactivado correctamente', 'success');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(clinicServicesApi.list).toHaveBeenCalledTimes(2));
+  });
+
+  it('al cancelar o cerrar la confirmación no cambia el estado', async () => {
+    permissions = new Set(MANAGER);
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Inactivar Consulta general' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Inactivar Consulta general' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    expect(clinicServicesApi.inactivate).not.toHaveBeenCalled();
+  });
+
+  it('Reactivar un servicio inactivo', async () => {
+    permissions = new Set(MANAGER);
+    vi.mocked(clinicServicesApi.reactivate).mockResolvedValue({} as never);
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Reactivar Emergencia' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Reactivar servicio' });
+    expect(within(dialog).getByText(/Se podrán registrar citas nuevas/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
+
+    expect(clinicServicesApi.reactivate).toHaveBeenCalledWith('Emergencia');
+    expect(showToast).toHaveBeenCalledWith('Servicio reactivado correctamente', 'success');
+  });
+
+  it('muestra el rechazo de la API al cambiar el estado', async () => {
+    permissions = new Set(MANAGER);
+    vi.mocked(clinicServicesApi.inactivate).mockRejectedValue(new Error('No tiene permisos para realizar esta acción'));
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Inactivar Consulta general' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+
+    expect(showToast).toHaveBeenCalledWith('No tiene permisos para realizar esta acción', 'error');
+  });
+
+  it('la recepcionista no ve Inactivar ni Reactivar', async () => {
+    permissions = new Set(RECEPTIONIST);
+    renderPage();
+    await screen.findByText('Consulta general');
+
+    expect(screen.queryByRole('button', { name: /^(Inactivar|Reactivar)/ })).not.toBeInTheDocument();
   });
 });

@@ -4,6 +4,7 @@ import { success } from '../../../../common/errors/api-response.js';
 import { RequirePermissions } from '../../../identity/decorators/require-permissions.decorator.js';
 import type { AuthenticatedRequest } from '../../../identity/types/authenticated-request.js';
 import { RegisterClinicServiceDto } from '../dtos/register-clinic-service.dto.js';
+import { ChangeClinicServiceStatusService } from '../services/change-clinic-service-status.service.js';
 import { ListClinicServicesService } from '../services/list-clinic-services.service.js';
 import { ModifyClinicServiceService } from '../services/modify-clinic-service.service.js';
 import { RegisterClinicServiceService } from '../services/register-clinic-service.service.js';
@@ -14,6 +15,7 @@ export class ClinicServicesController {
     private readonly registerService: RegisterClinicServiceService,
     private readonly listService: ListClinicServicesService,
     private readonly modifyService: ModifyClinicServiceService,
+    private readonly statusService: ChangeClinicServiceStatusService,
   ) {}
 
   // Catálogo de servicios. Filtros opcionales: nombre (parte del nombre) y estado (TODOS, ACTIVOS o INACTIVOS).
@@ -49,5 +51,19 @@ export class ClinicServicesController {
   @RequirePermissions('services:manage')
   async modify(@Param('id') id: string, @Body() input: RegisterClinicServiceDto) {
     return success(await this.modifyService.modify(id, input), 'Servicio modificado correctamente');
+  }
+
+  // Inactivar un servicio: deja de poder reservarse en todas las sucursales.
+  @Patch(':id/inactivate')
+  @RequirePermissions('services:manage')
+  async inactivate(@Param('id') id: string) {
+    return success(await this.statusService.inactivate(id), 'Servicio inactivado correctamente');
+  }
+
+  // Reactivar un servicio: vuelve a reservarse con las tarifas que conserva.
+  @Patch(':id/reactivate')
+  @RequirePermissions('services:manage')
+  async reactivate(@Param('id') id: string) {
+    return success(await this.statusService.reactivate(id), 'Servicio reactivado correctamente');
   }
 }
