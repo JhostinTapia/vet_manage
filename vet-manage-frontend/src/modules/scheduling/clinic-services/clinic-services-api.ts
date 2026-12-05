@@ -1,4 +1,4 @@
-import { getJson, postJson } from '../../../infrastructure/api/http-client';
+import { getJson, patchJson, postJson } from '../../../infrastructure/api/http-client';
 import type { ClinicService, ClinicServiceCatalogItem, ClinicServiceDraft, ClinicServiceStatusFilter } from './types';
 
 export const clinicServicesApi = {
@@ -11,5 +11,11 @@ export const clinicServicesApi = {
   },
   register(draft: ClinicServiceDraft) {
     return postJson<ClinicService, ClinicServiceDraft>('/scheduling/clinic-services', draft);
+  },
+  get(id: string) {
+    return getJson<ClinicService>(`/scheduling/clinic-services/${encodeURIComponent(id)}`);
+  },
+  modify(id: string, draft: ClinicServiceDraft) {
+    return patchJson<ClinicService, ClinicServiceDraft>(`/scheduling/clinic-services/${encodeURIComponent(id)}`, draft);
   },
 };

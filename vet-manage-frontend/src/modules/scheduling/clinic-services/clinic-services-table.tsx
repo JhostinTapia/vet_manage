@@ -1,9 +1,16 @@
+import { Link } from 'react-router-dom';
 import type { ClinicServiceCatalogItem } from './types';
 
 const formatCurrency = (value: string) =>
   new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(Number(value));
 
-export function ClinicServicesTable({ services }: { services: ClinicServiceCatalogItem[] }) {
+type Props = {
+  services: ClinicServiceCatalogItem[];
+  // Muestra la acción Modificar (solo con services:manage).
+  canManage?: boolean;
+};
+
+export function ClinicServicesTable({ services, canManage = false }: Props) {
   return (
     <div className="product-table-wrap">
       <table className="product-table clinic-services-table">
@@ -13,6 +20,7 @@ export function ClinicServicesTable({ services }: { services: ClinicServiceCatal
             <th>Descripción</th>
             <th>Estado</th>
             <th>Sucursales con tarifa</th>
+            {canManage && <th>Acciones</th>}
           </tr>
         </thead>
         <tbody>
@@ -41,6 +49,17 @@ export function ClinicServicesTable({ services }: { services: ClinicServiceCatal
                   </ul>
                 )}
               </td>
+              {canManage && (
+                <td>
+                  <Link
+                    className="button button--secondary service-action"
+                    to={`/appointments/clinic-services/${service.id}/edit`}
+                    aria-label={`Modificar ${service.nombre}`}
+                  >
+                    Modificar
+                  </Link>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

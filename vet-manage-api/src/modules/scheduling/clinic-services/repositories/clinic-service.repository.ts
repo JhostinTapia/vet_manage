@@ -30,12 +30,24 @@ export class ClinicServiceRepository {
     await db.$queryRaw`SELECT 1 WHERE pg_advisory_xact_lock(hashtextextended(${key}, 0)) IS NULL`;
   }
 
-  // Busca un servicio con el mismo nombre sin distinguir mayúsculas.
-  findByName(nombre: string, db: Db) {
+  // Busca un servicio con el mismo nombre sin distinguir mayúsculas; al modificar se excluye el propio servicio.
+  findByName(nombre: string, db: Db, excludeId?: string) {
     return db.servicio.findFirst({
-      where: { nombre: { equals: nombre, mode: 'insensitive' } },
+      where: {
+        nombre: { equals: nombre, mode: 'insensitive' },
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
       select: { id: true },
     });
+  }
+
+  findById(id: string, db: Db | PrismaService = this.prisma): Promise<ClinicServiceRecord | null> {
+    return db.servicio.findUnique({ where: { id }, select: CLINIC_SERVICE_SELECT });
+  }
+
+  // Solo cambia nombre, descripción y duración; las citas y tarifas del servicio no se tocan.
+  update(id: string, data: ValidClinicService, db: Db): Promise<ClinicServiceRecord> {
+    return db.servicio.update({ where: { id }, data, select: CLINIC_SERVICE_SELECT });
   }
 
   // Catálogo en orden alfabético. Cada servicio trae las sucursales activas donde tiene tarifa activa.

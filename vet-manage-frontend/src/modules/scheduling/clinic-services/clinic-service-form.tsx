@@ -16,10 +16,20 @@ type Props = {
   // Debe lanzar el error de la API para mostrarlo en el formulario.
   onSubmit: (draft: ClinicServiceDraft) => Promise<void>;
   cancelTo: string;
+  // Datos con los que empieza el formulario (al modificar un servicio).
+  initialValues?: FormValues;
+  submitLabel?: string;
+  sectionDescription?: string;
 };
 
-export function ClinicServiceForm({ onSubmit, cancelTo }: Props) {
-  const [form, setForm] = useState<FormValues>(EMPTY_CLINIC_SERVICE_FORM);
+export function ClinicServiceForm({
+  onSubmit,
+  cancelTo,
+  initialValues = EMPTY_CLINIC_SERVICE_FORM,
+  submitLabel = 'Registrar servicio',
+  sectionDescription = 'Queda activo y sin tarifa en las sucursales hasta que se le registre una.',
+}: Props) {
+  const [form, setForm] = useState<FormValues>(initialValues);
   const [errors, setErrors] = useState<ClinicServiceFieldErrors>({});
   const [problem, setProblem] = useState('');
   const [saving, setSaving] = useState(false);
@@ -50,7 +60,7 @@ export function ClinicServiceForm({ onSubmit, cancelTo }: Props) {
       const fieldErrors = mapApiErrorsToFields(messages);
       if (Object.keys(fieldErrors).length > 0) setErrors(fieldErrors);
       // Falta de permisos u otros errores se muestran sobre los botones.
-      else setProblem(apiError.message ?? 'No se pudo registrar el servicio.');
+      else setProblem(apiError.message ?? 'No se pudo guardar el servicio.');
     } finally {
       setSaving(false);
     }
@@ -63,7 +73,7 @@ export function ClinicServiceForm({ onSubmit, cancelTo }: Props) {
           <span className="section-number">01</span>
           <div>
             <h3>Datos del servicio</h3>
-            <p>Queda activo y sin tarifa en las sucursales hasta que se le registre una.</p>
+            <p>{sectionDescription}</p>
           </div>
         </div>
         <div className="form-grid">
@@ -107,7 +117,7 @@ export function ClinicServiceForm({ onSubmit, cancelTo }: Props) {
       <div className="form-actions">
         <Link className="button button--ghost" to={cancelTo}>Cancelar</Link>
         <button className="button button--primary" type="submit" disabled={saving}>
-          {saving ? 'Guardando…' : 'Registrar servicio'}
+          {saving ? 'Guardando…' : submitLabel}
         </button>
       </div>
     </form>
