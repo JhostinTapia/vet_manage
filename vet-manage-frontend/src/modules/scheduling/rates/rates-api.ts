@@ -18,6 +18,17 @@ export type RateService = {
   estado: boolean;
 };
 
+export type RateMovement = {
+  id: string;
+  tipo: 'REGISTRO' | 'CAMBIO_IMPORTE' | 'INACTIVACION' | 'REACTIVACION';
+  importeAnterior: string | null;
+  importeNuevo: string | null;
+  fechaHora: string;
+  hasta: string | null;
+  vigente: boolean;
+  responsable: string | null;
+};
+
 export const ratesApi = {
   listServices() {
     return getJson<RateService[]>('/scheduling/rates/services');
@@ -34,6 +45,12 @@ export const ratesApi = {
   },
   update(id: string, importe: number) {
     return patchJson<Rate, { importe: number }>(`/scheduling/rates/${id}`, { importe });
+  },
+  history(id: string) {
+    return getJson<RateMovement[]>(`/scheduling/rates/${id}/history`);
+  },
+  setStatus(id: string, estado: boolean) {
+    return patchJson<Rate, { estado: boolean }>(`/scheduling/rates/${id}/status`, { estado });
   },
   deactivateService(id: string) {
     return patchJson<{ id: string; nombre: string; estado: boolean }, Record<string, never>>(

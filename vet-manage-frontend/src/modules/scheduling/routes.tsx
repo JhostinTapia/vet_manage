@@ -59,6 +59,6 @@ export const schedulingRoutes = routes.map(({ path, permission, Page }) => (
   <Route
     key={path}
     path={`appointments/${path}`}
-    element={<RequirePermission permission={permission}><Page /></RequirePermission>}
+    element={path === 'rates' ? <RatesPage /> : <RequirePermission permission={permission}><Page /></RequirePermission>}
   />
 ));

@@ -1,0 +1,299 @@
+.rates-page {
+  max-width: 1180px;
+  margin-inline: auto;
+}
+
+.rates-page__heading {
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.rates-page .button,
+.rate-dialog .button {
+  cursor: pointer;
+}
+
+.rates-page .button:disabled,
+.rate-dialog button:disabled {
+  cursor: default;
+}
+
+.rates-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(175px, 225px);
+  gap: 16px;
+  padding: 20px;
+  border-bottom: 1px solid #e8edf1;
+}
+
+.rates-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-inline: 11px;
+  border: 1px solid #dfe6ec;
+  border-radius: 8px;
+  color: #657488;
+}
+
+.rates-search:focus-within {
+  border-color: #7d9fff;
+  box-shadow: 0 0 0 3px #edf2ff;
+}
+
+.rates-search svg { flex: none; }
+
+.rates-search input,
+.rates-search input:focus {
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.rates-table th {
+  color: #56677c;
+  background: #f7f9fc;
+  white-space: nowrap;
+}
+
+.rates-table th,
+.rates-table td {
+  padding: 13px 16px;
+}
+
+.rates-table tbody tr:hover { background: #fafcff; }
+
+.rates-table .rates-table__service,
+.rates-table .rates-table__amount {
+  color: #1a2a41;
+  font-weight: 750;
+}
+
+.rates-table__amount, .rates-table__date { white-space: nowrap; }
+.rates-table__amount, .rate-current strong { font-variant-numeric: tabular-nums; }
+
+.rates-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.rates-status::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+}
+
+.rates-status--active { color: #186247; background: #e8f6ee; }
+.rates-status--inactive { color: #794a25; background: #fbf1e6; }
+
+.rates-actions-heading { text-align: right; }
+
+.rates-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.rates-actions .rates-actions__deactivate {
+  color: #b94d54;
+  border-color: #f1d5d7;
+  background: #fff0f0;
+}
+
+.rates-actions .rates-actions__deactivate:hover:not(:disabled) { background: #fde7e8; }
+
+.rates-actions .button:focus-visible {
+  outline: 2px solid #4c7dff;
+  outline-offset: 2px;
+}
+
+.rates-empty {
+  margin: 0;
+  padding: 42px 20px;
+  color: #56677c;
+  text-align: center;
+  font-size: 13px;
+}
+
+.rates-empty p { margin: 0 0 12px; }
+.rates-mobile-label { display: none; }
+
+.rate-feedback {
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  border-radius: 8px;
+  color: #186247;
+  background: #e8f6ee;
+  font-size: 13px;
+}
+
+.rate-feedback--error {
+  color: #852d39;
+  background: #fff0f1;
+}
+
+.rate-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(460px, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #e0e7ef;
+  border-radius: 17px;
+  color: #26364b;
+  background: #fff;
+  box-shadow: 0 24px 75px #14253942;
+}
+
+.rate-dialog::backdrop { background: #152a46aa; }
+.rate-dialog--history { width: min(625px, calc(100% - 28px)); }
+
+.rate-dialog__header,
+.rate-dialog__footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 22px;
+}
+
+.rate-dialog__header { border-bottom: 1px solid #edf0f3; }
+.rate-dialog__header h2 { margin: 0; color: #1a2a41; font-size: 20px; font-weight: 800; }
+.rate-dialog__header p { margin: 4px 0 0; color: #56677c; font-size: 13px; }
+
+.rate-dialog__close {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #e3e9f1;
+  border-radius: 9px;
+  color: #465a75;
+  background: #f8fafd;
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rate-dialog__body {
+  display: grid;
+  gap: 15px;
+  padding: 19px 22px;
+}
+
+.rate-dialog__body .field input,
+.rate-dialog__body .field select { font-size: 16px; }
+.rate-dialog__body .field-error { font-size: 12px; }
+.rate-dialog__body .rate-feedback { margin: 0; }
+
+.rate-dialog__footer {
+  position: sticky;
+  bottom: 0;
+  justify-content: flex-end;
+  padding-block: 13px;
+  border-top: 1px solid #edf0f3;
+  background: #fff;
+}
+
+.rate-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 15px;
+  border: 1px solid #dfebfa;
+  border-radius: 10px;
+  background: #f3f7fd;
+}
+
+.rate-current > div { display: grid; gap: 3px; }
+.rate-current span:not(.rates-status) { color: #465a75; font-size: 12px; font-weight: 650; }
+.rate-current strong { color: #193965; font-size: 18px; }
+
+.rate-history {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rate-history__item {
+  padding: 13px 14px;
+  border: 1px solid #e5ebf2;
+  border-inline-start: 3px solid #8296b3;
+  border-radius: 9px;
+}
+
+.rate-history__item--cambio_importe { border-inline-start-color: #4c7dff; }
+.rate-history__item--reactivacion { border-inline-start-color: #258260; }
+.rate-history__item--inactivacion { border-inline-start-color: #ad7242; }
+
+.rate-history__heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.rate-history__heading h3 { margin: 0; font-size: 14px; font-weight: 800; }
+.rate-history__heading time { color: #56677c; font-size: 12px; }
+
+.rate-history__details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 14px;
+  margin: 10px 0 0;
+}
+
+.rate-history__details dt { color: #56677c; font-size: 11px; }
+.rate-history__details dd { margin: 2px 0 0; font-size: 12px; font-weight: 750; overflow-wrap: anywhere; }
+.rate-history__feedback { margin: 0; color: #56677c; font-size: 13px; }
+.rate-history__feedback button { margin-top: 8px; }
+
+@media (max-width: 720px) {
+  .rates-page__heading { display: flex; flex-wrap: wrap; gap: 12px; }
+  .rates-page__heading .button { margin: 0; }
+  .rates-filters { grid-template-columns: 1fr; gap: 10px; padding: 14px; }
+  .rates-table-wrap { padding: 10px 14px; }
+  .rates-table, .rates-table tbody { display: block; }
+  .rates-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rates-table tbody { display: grid; gap: 9px; }
+  .rates-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'service amount' 'branch state' 'date date' 'actions actions';
+    gap: 6px 8px;
+    padding: 11px;
+    border: 1px solid #e8edf1;
+    border-radius: 9px;
+  }
+
+  .rates-table tbody td { padding: 0; border: 0; }
+  .rates-table__service { grid-area: service; }
+  .rates-table__branch { grid-area: branch; }
+  .rates-table__amount { grid-area: amount; justify-self: end; }
+  .rates-table__state { grid-area: state; justify-self: end; }
+  .rates-table__date { grid-area: date; }
+  .rates-mobile-label { display: inline; }
+  .rates-table .rates-table__actions { grid-area: actions; border-top: 1px solid #e8edf1; }
+  .rates-actions { flex-wrap: wrap; justify-content: flex-start; margin-top: 8px; white-space: normal; }
+  .rates-actions .button { min-height: 40px; }
+  .rates-table__actions:empty { display: none; }
+  .rate-dialog__header, .rate-dialog__body, .rate-dialog__footer { padding-inline: 15px; }
+}

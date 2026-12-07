@@ -198,7 +198,7 @@ export function AppointmentRegisterPage({
       return;
     }
     if (!selectedRate) {
-      setProblem('El servicio no tiene una tarifa activa');
+      setProblem('El servicio no tiene una tarifa activa en esta sucursal');
       return;
     }
 

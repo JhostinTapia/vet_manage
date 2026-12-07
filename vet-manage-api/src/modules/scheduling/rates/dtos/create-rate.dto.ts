@@ -7,25 +7,21 @@ export const validRateAmount = {
   name: 'validRateAmount',
   validator: {
     validate(value: unknown) {
-      if (value === '' || value === null || value === undefined) return false;
-      if (typeof value !== 'number' || !Number.isFinite(value)) return false;
-      if (value <= 0) return false;
-      const hundredths = value * 100;
-      return Math.abs(hundredths - Math.round(hundredths)) < 1e-8;
+      return typeof value === 'number' && value > 0 && /^\d{1,10}(\.\d{1,2})?$/.test(String(value));
     },
-    defaultMessage: (args: ValidationArguments) => args.value === '' || args.value === null || args.value === undefined
+    defaultMessage: (args: ValidationArguments) => (typeof args.value === 'string' && !args.value.trim()) || args.value === null || args.value === undefined
       ? REQUIRED_RATE_MESSAGE
       : INVALID_RATE_MESSAGE,
   },
 };
 
 export class CreateRateDto {
-  @IsUUID()
+  @IsUUID('all', { message: 'Seleccione el servicio' })
   servicioId!: string;
 
-  @IsUUID()
+  @IsUUID('all', { message: 'Seleccione la sucursal' })
   sucursalId!: string;
 
-  @ValidateBy(validRateAmount)
+  @ValidateBy(validRateAmount, { message: INVALID_RATE_MESSAGE })
   importe!: number;
 }
