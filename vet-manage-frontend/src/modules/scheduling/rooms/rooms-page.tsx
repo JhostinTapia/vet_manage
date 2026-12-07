@@ -121,7 +121,11 @@ export function RoomsPage() {
           <div className="product-table-wrap">
             <table className="product-table rooms-table" aria-label="Consultorios de la sucursal">
               <thead>
-                <tr><th>Nombre</th><th>Estado</th></tr>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Estado</th>
+                  {canManage && <th><span className="visually-hidden">Acciones</span></th>}
+                </tr>
               </thead>
               <tbody>
                 {rooms.map((room) => (
@@ -132,6 +136,11 @@ export function RoomsPage() {
                         {room.estado ? 'Activo' : 'Inactivo'}
                       </span>
                     </td>
+                    {canManage && (
+                      <td className="rooms-actions">
+                        <Link to={`${ROOMS_PATH}/${room.id}/edit`} aria-label={`Editar ${room.nombre}`}>Editar</Link>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

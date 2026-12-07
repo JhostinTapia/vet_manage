@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ROOM_MESSAGES as M, validateBranchId, validateRoomInput } from './room-input.js';
+import {
+  ROOM_MESSAGES as M,
+  validateBranchId,
+  validateRoomId,
+  validateRoomInput,
+  validateRoomName,
+} from './room-input.js';
 
 const SUCURSAL = '11111111-1111-4111-8111-111111111111';
 const valid = { sucursalId: SUCURSAL, nombre: 'Consultorio 3' };
@@ -47,5 +53,35 @@ describe('validateBranchId', () => {
 
   it('rechaza un identificador que no es UUID', () => {
     expect(validateBranchId('loja')).toEqual({ valid: false, error: M.branchInvalid });
+  });
+});
+
+describe('validateRoomId', () => {
+  it('acepta un UUID y quita espacios', () => {
+    const room = '33333333-3333-4333-8333-333333333333';
+    expect(validateRoomId(`  ${room} `)).toEqual({ valid: true, value: room });
+  });
+
+  it('pide el consultorio cuando está vacío', () => {
+    expect(validateRoomId('')).toEqual({ valid: false, error: M.roomRequired });
+  });
+
+  it('rechaza un identificador que no es UUID', () => {
+    expect(validateRoomId('consultorio-1')).toEqual({ valid: false, error: M.roomInvalid });
+  });
+});
+
+describe('validateRoomName', () => {
+  it('acepta un nombre y normaliza espacios', () => {
+    expect(validateRoomName('  Consultorio   General ')).toEqual({ valid: true, value: 'Consultorio General' });
+  });
+
+  it.each(['', '   ', undefined, 12])('pide el nombre cuando es %j', (nombre) => {
+    expect(validateRoomName(nombre)).toEqual({ valid: false, error: M.nameRequired });
+  });
+
+  it('acepta 100 caracteres y rechaza 101', () => {
+    expect(validateRoomName('a'.repeat(100))).toEqual({ valid: true, value: 'a'.repeat(100) });
+    expect(validateRoomName('a'.repeat(101))).toEqual({ valid: false, error: M.nameTooLong });
   });
 });

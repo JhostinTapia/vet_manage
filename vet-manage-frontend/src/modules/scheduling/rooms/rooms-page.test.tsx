@@ -68,6 +68,22 @@ describe('RoomsPage', () => {
     expect(screen.getByText('Consultorio 2')).toBeInTheDocument();
     expect(screen.getByText('Activo')).toBeInTheDocument();
     expect(screen.getByText('Inactivo')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Editar Consultorio 1' }))
+      .toHaveAttribute('href', `/appointments/rooms/room-1/edit`);
+  });
+
+  it('quien solo puede consultar no ve la acción de editar', async () => {
+    permissions.delete('rooms:manage');
+    vi.mocked(roomsApi.listByBranch).mockResolvedValue([
+      { id: 'room-1', sucursalId: LOJA, nombre: 'Consultorio 1', tipo: 'CONSULTORIO', estado: true },
+    ]);
+    renderPage();
+
+    await screen.findByRole('option', { name: 'Loja' });
+    await userEvent.selectOptions(screen.getByLabelText('Sucursal'), LOJA);
+
+    expect(await screen.findByText('Consultorio 1')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Editar Consultorio 1' })).not.toBeInTheDocument();
   });
 
   it('indica cuando la sucursal seleccionada no tiene consultorios registrados', async () => {

@@ -37,10 +37,23 @@ export class RoomRepository {
     await db.$queryRaw`SELECT 1 WHERE pg_advisory_xact_lock(hashtextextended(${key}, 0)) IS NULL`;
   }
 
+  // Consultorio por id, para cargar la edición y validar que exista.
+  findById(id: string, db: Db | PrismaService = this.prisma): Promise<RoomRecord | null> {
+    return db.sala.findUnique({
+      where: { id },
+      select: ROOM_SELECT,
+    });
+  }
+
   // Busca un consultorio con el mismo nombre en la misma sucursal sin distinguir mayúsculas.
-  findByNameInBranch(sucursalId: string, nombre: string, db: Db) {
+  // Al editar se excluye el propio consultorio para permitir guardar el mismo nombre.
+  findByNameInBranch(sucursalId: string, nombre: string, db: Db, excludeId?: string) {
     return db.sala.findFirst({
-      where: { sucursalId, nombre: { equals: nombre, mode: 'insensitive' } },
+      where: {
+        sucursalId,
+        nombre: { equals: nombre, mode: 'insensitive' },
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
       select: { id: true },
     });
   }
@@ -49,6 +62,15 @@ export class RoomRepository {
   create(data: ValidRoomInput, db: Db): Promise<RoomRecord> {
     return db.sala.create({
       data: { ...data, tipo: 'CONSULTORIO', estado: true },
+      select: ROOM_SELECT,
+    });
+  }
+
+  // Renombra el consultorio conservando su id, por lo que las citas mantienen el vínculo.
+  updateName(id: string, nombre: string, db: Db): Promise<RoomRecord> {
+    return db.sala.update({
+      where: { id },
+      data: { nombre },
       select: ROOM_SELECT,
     });
   }

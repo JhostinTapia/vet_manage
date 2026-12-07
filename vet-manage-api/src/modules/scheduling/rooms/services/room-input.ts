@@ -11,11 +11,18 @@ export const ROOM_MESSAGES = {
   branchNotFound: 'La sucursal no existe',
   branchInactive: 'La sucursal está inactiva; solo se puede registrar un consultorio en una sucursal activa',
   duplicated: 'Ya existe un consultorio con ese nombre en esa sucursal',
+  roomRequired: 'El consultorio es obligatorio',
+  roomInvalid: 'El consultorio seleccionado no es válido',
+  roomNotFound: 'El consultorio no existe',
   invalid: 'Revise los datos del consultorio',
 } as const;
 
 export type RoomInput = {
   sucursalId?: unknown;
+  nombre?: unknown;
+};
+
+export type RoomNameInput = {
   nombre?: unknown;
 };
 
@@ -35,29 +42,43 @@ const text = (value: unknown) => (typeof value === 'string' ? value.trim().repla
 // Identificador UUID tal como lo genera Prisma; evita enviar a la base un id mal formado.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type BranchIdValidation =
+export type IdValidation =
   | { valid: true; value: string }
   | { valid: false; error: string };
 
-export function validateBranchId(value: unknown): BranchIdValidation {
+export function validateBranchId(value: unknown): IdValidation {
   const sucursalId = text(value);
   if (!sucursalId) return { valid: false, error: ROOM_MESSAGES.branchRequired };
   if (!UUID.test(sucursalId)) return { valid: false, error: ROOM_MESSAGES.branchInvalid };
   return { valid: true, value: sucursalId };
 }
 
+export function validateRoomId(value: unknown): IdValidation {
+  const roomId = text(value);
+  if (!roomId) return { valid: false, error: ROOM_MESSAGES.roomRequired };
+  if (!UUID.test(roomId)) return { valid: false, error: ROOM_MESSAGES.roomInvalid };
+  return { valid: true, value: roomId };
+}
+
+export type NameValidation =
+  | { valid: true; value: string }
+  | { valid: false; error: string };
+
+export function validateRoomName(value: unknown): NameValidation {
+  const nombre = text(value);
+  if (!nombre) return { valid: false, error: ROOM_MESSAGES.nameRequired };
+  if (nombre.length > ROOM_NAME_MAX) return { valid: false, error: ROOM_MESSAGES.nameTooLong };
+  return { valid: true, value: nombre };
+}
+
 export function validateRoomInput(input: RoomInput): RoomValidation {
   const errors: Partial<Record<RoomField, string>> = {};
   const branch = validateBranchId(input.sucursalId);
-  const nombre = text(input.nombre);
+  const name = validateRoomName(input.nombre);
 
-  let sucursalId = '';
-  if (branch.valid) sucursalId = branch.value;
-  else errors.sucursalId = branch.error;
+  if (!branch.valid) errors.sucursalId = branch.error;
+  if (!name.valid) errors.nombre = name.error;
 
-  if (!nombre) errors.nombre = ROOM_MESSAGES.nameRequired;
-  else if (nombre.length > ROOM_NAME_MAX) errors.nombre = ROOM_MESSAGES.nameTooLong;
-
-  if (Object.keys(errors).length > 0) return { valid: false, value: null, errors };
-  return { valid: true, value: { sucursalId, nombre }, errors: {} };
+  if (!branch.valid || !name.valid) return { valid: false, value: null, errors };
+  return { valid: true, value: { sucursalId: branch.value, nombre: name.value }, errors: {} };
 }

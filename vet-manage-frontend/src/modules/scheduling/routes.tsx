@@ -18,6 +18,7 @@ import { SCHEDULING_SECTIONS, type SchedulingPath } from './navigation';
 import { RatesPage } from './rates/rates-page';
 import { ResourcesPage } from './resources/resources-page';
 import { RoomsPage } from './rooms/rooms-page';
+import { RoomEditPage } from './rooms/room-edit-page';
 import { RoomRegisterPage } from './rooms/room-register-page';
 import { SaturdayShiftsPage } from './saturday-shifts/saturday-shifts-page';
 import { WorkSchedulesPage } from './work-schedules/work-schedules-page';
@@ -47,6 +48,7 @@ const SUBPAGES: { path: string; permission: string; Page: ComponentType }[] = [
   { path: 'clinic-services/new', permission: 'services:manage', Page: ClinicServiceRegisterPage },
   { path: 'clinic-services/:id/edit', permission: 'services:manage', Page: ClinicServiceModifyPage },
   { path: 'rooms/new', permission: 'rooms:manage', Page: RoomRegisterPage },
+  { path: 'rooms/:id/edit', permission: 'rooms:manage', Page: RoomEditPage },
   { path: 'appointments/new', permission: 'appointments:create', Page: AppointmentRegisterRoute },
   { path: 'appointments/:id/edit', permission: 'appointments:update', Page: AppointmentModifyPage },
 ];
