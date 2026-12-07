@@ -9,7 +9,7 @@ import { BranchesPage } from './branches-page';
 import { schedulingApi } from '../services/scheduling-api';
 
 vi.mock('../services/scheduling-api', () => ({
-  schedulingApi: { listBranches: vi.fn(), registerBranch: vi.fn() },
+  schedulingApi: { listBranches: vi.fn(), listManagedBranches: vi.fn(), registerBranch: vi.fn() },
 }));
 
 const showToast = vi.fn();
@@ -40,8 +40,8 @@ describe('BranchRegisterPage', () => {
     vi.mocked(schedulingApi.registerBranch).mockResolvedValue({
       id: 'b-1', nombre: 'Sucursal Sur', direccion: 'Av. Central 123', estado: true,
     });
-    vi.mocked(schedulingApi.listBranches).mockResolvedValue([
-      { id: 'b-1', nombre: 'Sucursal Sur', salas: [] },
+    vi.mocked(schedulingApi.listManagedBranches).mockResolvedValue([
+      { id: 'b-1', nombre: 'Sucursal Sur', direccion: 'Av. Central 123', estado: true },
     ]);
     renderPage();
 
