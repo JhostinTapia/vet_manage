@@ -175,6 +175,11 @@ describe('RatesService with PostgreSQL (HU-025, e2e)', () => {
     const restored = await rates.setStatus(initialRate.id, true, veterinarianId!);
     expect(restored.importe.toString()).toBe(events[3].importeNuevo?.toString());
     expect(await rates.assertActiveForReservation(serviceId!, branchId!)).toMatchObject({ id: initialRate.id });
+    const periods = await rates.history(initialRate.id);
+    expect(periods[0]).toMatchObject({ tipo: 'REACTIVACION', vigente: true, hasta: null });
+    expect(periods[1]).toMatchObject({ tipo: 'INACTIVACION', vigente: false, hasta: periods[0].fechaHora });
+    expect(periods.at(-1)?.tipo).toBe('REGISTRO');
+    expect(periods.every(period => period.responsable?.startsWith('Veterinario HU025'))).toBe(true);
     await rates.deactivateService(serviceId!);
     const appointmentsAfterDeactivation = await prisma.cita.findMany({
       where: { id: { in: [firstAppointment.id, secondAppointment.id] } },
