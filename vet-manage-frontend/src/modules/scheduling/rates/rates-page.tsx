@@ -29,6 +29,9 @@ export function RatesPage() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [services, setServices] = useState<RateService[]>([]);
   const [rates, setRates] = useState<Rate[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filterBranch, setFilterBranch] = useState('');
+  const [search, setSearch] = useState('');
   const [branchId, setBranchId] = useState('');
   const [serviceId, setServiceId] = useState('');
   const [amount, setAmount] = useState('');
@@ -56,14 +59,17 @@ export function RatesPage() {
         const globalError = globalErrorMessage(cause, 'No se pudo cargar el catálogo de tarifas');
         setGlobalError(globalError);
         setOperationError(globalError ? '' : operationErrorMessage(cause, 'No se pudo cargar el catálogo de tarifas'));
-      });
+      }).finally(() => setLoading(false));
   }, [canRead]);
 
   const tableRows = useMemo(() => branches.flatMap((branch) => services.map((service) => {
     const serviceRates = rates.filter((rate) => rate.sucursalId === branch.id && rate.servicioId === service.id);
     const rate = serviceRates.find((item) => item.estado) ?? serviceRates[0];
     return { branch, service, rate };
-  })), [branches, services, rates]);
+  })).filter(({ branch, service, rate }) => (!filterBranch || filterBranch === branch.id)
+    && (canManage || (rate?.estado && service.estado))
+    && service.nombre.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())),
+  [branches, services, rates, filterBranch, search, canManage]);
 
   function parseAmount(raw: string): number | null {
     if (raw.trim() === '') {
@@ -172,7 +178,12 @@ export function RatesPage() {
       </div>
       {globalError && <p className="form-error" role="alert">{globalError}</p>}
       {message && <p className="form-success" role="status">{message}</p>}
-      <form className="rates-form" onSubmit={handleSubmit} noValidate>
+      <label className="field">Filtrar por sucursal<select value={filterBranch} onChange={e => setFilterBranch(e.target.value)}>
+        <option value="">Todas las sucursales</option>
+        {branches.map(branch => <option key={branch.id} value={branch.id}>{branch.nombre}</option>)}
+      </select></label>
+      <label className="field">Buscar servicio<input value={search} onChange={e => setSearch(e.target.value)} /></label>
+      {canManage && <form className="rates-form" onSubmit={handleSubmit} noValidate>
         {editing && <p>Importe vigente USD {Number(editing.importe).toFixed(2)} <button type="button" disabled={saving} onClick={() => { setEditing(null); setAmount(''); }}>Cancelar</button></p>}
         <label className="field"><span>Sucursal</span>
           <select disabled={Boolean(editing) || saving} value={branchId} onChange={(event) => setBranchId(event.target.value)}>
@@ -208,11 +219,13 @@ export function RatesPage() {
           Guardar
         </button>
         {operationError && <p className="field-error" role="alert">{operationError}</p>}
-      </form>
+      </form>}
+      {loading && <p role="status">Cargando tarifas…</p>}
+      {!loading && !tableRows.length && !globalError && !operationError && <p>No hay tarifas para los filtros seleccionados</p>}
       <div className="product-table-wrap">
         <table className="product-table" aria-label="Tarifas">
           <thead>
-            <tr><th>Sucursal</th><th>Servicio</th><th>Tarifa</th><th>Estado</th>{canManage && <th>Acciones</th>}</tr>
+            <tr><th>Sucursal</th><th>Servicio</th><th>Tarifa</th><th>Estado</th><th>Desde</th>{canManage && <th>Acciones</th>}</tr>
           </thead>
           <tbody>
             {tableRows.map(({ branch, service, rate }) => {
@@ -224,6 +237,7 @@ export function RatesPage() {
                   <td className="price-cell">{rate ? `USD ${Number(rate.importe).toFixed(2)}` : 'Sin tarifa'}</td>
                   <td><span className={`tag  ${service.estado ? 'tag-green' : 'tag-red'
                           }`}>{isActive ? 'Activa' : 'Inactiva'}</span></td>
+                  <td>{rate ? new Date(rate.fechaVigencia).toLocaleDateString('es-EC', { timeZone: 'America/Guayaquil' }) : '—'}</td>
                   {canManage && (
                     <td>
                       {rate && <button type="button" className="button button--small" disabled={saving} onClick={() => {

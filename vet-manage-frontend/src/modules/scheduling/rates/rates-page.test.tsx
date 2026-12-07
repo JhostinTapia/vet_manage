@@ -297,7 +297,7 @@ describe('RatesPage', () => {
     });
 
     expect(await screen.findByText('Tarifas')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Guardar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Acciones' })).not.toBeInTheDocument();
     expect(ratesApi.update).not.toHaveBeenCalled();
     expect(ratesApi.deactivateService).not.toHaveBeenCalled();
@@ -320,7 +320,6 @@ describe('RatesPage', () => {
   });
 
   it('CP-025-09 bloquea el intento de una recepcionista y conserva el catálogo', async () => {
-    const user = userEvent.setup();
     vi.mocked(ratesApi.list).mockResolvedValue([makeRate('rate-20', 20)]);
     renderPage(true, false, {
       id: 'receptionist',
@@ -331,12 +330,7 @@ describe('RatesPage', () => {
       permissions: ['rates:read'],
     });
 
-    await screen.findByRole('option', { name: 'Consulta general' });
-    await user.type(await screen.findByRole('textbox', { name: 'Tarifa USD' }), '30.00');
-    await user.click(screen.getByRole('button', { name: 'Guardar' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(FORBIDDEN_RATE_MESSAGE);
-    expect(screen.getByRole('cell', { name: 'USD 20.00' })).toBeInTheDocument();
+    expect(await screen.findByRole('cell', { name: 'USD 20.00' })).toBeInTheDocument();
     expect(ratesApi.save).not.toHaveBeenCalled();
     expect(ratesApi.update).not.toHaveBeenCalled();
   });

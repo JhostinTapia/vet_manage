@@ -41,9 +41,10 @@ export class RateRepository {
     return this.prisma.sucursal.findUnique({ where: { id }, select: { id: true, nombre: true, estado: true } });
   }
 
-  findMany(servicioId?: string, sucursalId?: string) {
+  findMany(servicioId?: string, sucursalId?: string, activeOnly = false) {
     return this.prisma.tarifa.findMany({
       where: {
+        ...(activeOnly ? { estado: true, servicio: { estado: true }, sucursal: { estado: true } } : {}),
         ...(servicioId ? { servicioId } : {}),
         ...(sucursalId ? { sucursalId } : {}),
       },

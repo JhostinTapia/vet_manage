@@ -6,14 +6,17 @@ import { CreateRateDto } from '../dtos/create-rate.dto.js';
 import { UpdateRateDto } from '../dtos/update-rate.dto.js';
 import { RatesService } from '../services/rates.service.js';
 
+import { AccessService } from '../../../identity/services/access.service.js';
+
 @Controller('scheduling/rates')
 export class RatesController {
-  constructor(private readonly rates: RatesService) {}
+  constructor(private readonly rates: RatesService, private readonly access: AccessService) {}
 
   @Get()
   @RequirePermissions('rates:read')
-  async list(@Query('servicioId') servicioId?: string, @Query('sucursalId') sucursalId?: string) {
-    return success(await this.rates.list(servicioId, sucursalId), 'Catálogo de tarifas');
+  async list(@Req() request: AuthenticatedRequest, @Query('servicioId') servicioId?: string, @Query('sucursalId') sucursalId?: string) {
+    const permissions = await this.access.getPermissionKeys(request.user!.id);
+    return success(await this.rates.list(servicioId, sucursalId, !permissions.has('rates:manage')), 'Catálogo de tarifas');
   }
 
   @Get('services')

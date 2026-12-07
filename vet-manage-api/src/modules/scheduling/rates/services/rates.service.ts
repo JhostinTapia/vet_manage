@@ -10,8 +10,8 @@ export const INACTIVE_SERVICE_RATE_MESSAGE = 'El servicio no tiene una tarifa ac
 export class RatesService {
   constructor(private readonly rates: RateRepository) {}
 
-  list(servicioId?: string, sucursalId?: string) {
-    return this.rates.findMany(servicioId, sucursalId);
+  list(servicioId?: string, sucursalId?: string, activeOnly = false) {
+    return this.rates.findMany(servicioId, sucursalId, activeOnly);
   }
 
   listServices() {
