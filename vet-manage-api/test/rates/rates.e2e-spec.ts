@@ -120,11 +120,15 @@ describe('RatesService with PostgreSQL (HU-025, e2e)', () => {
   }
 
   it('CP-025-01, CP-025-02 y CP-025-03 persiste los precios por cita, conserva el historial y rechaza el servicio inactivo', async () => {
-    const initialRate = await rates.save({
+    const create = () => rates.save({
       servicioId: serviceId!,
       sucursalId: branchId!,
       importe: 20,
     }, veterinarianId!);
+    const results = await Promise.allSettled([create(), create()]);
+    expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.find(result => result.status === 'rejected')).toMatchObject({ reason: { statusCode: 409 } });
+    const initialRate = await prisma.tarifa.findUniqueOrThrow({ where: { servicioId_sucursalId: { servicioId: serviceId!, sucursalId: branchId! } } });
     expect(Number(initialRate.importe)).toBe(20);
 
     const firstAppointment = await createAppointment('2027-01-10');
