@@ -44,6 +44,9 @@ export const schedulingApi = {
   updateBranch(id: string, draft: BranchDraft) {
     return patchJson<BranchRecord, BranchDraft>(`/scheduling/branches/management/${encodeURIComponent(id)}`, draft);
   },
+  registerBranch(draft: BranchDraft) {
+    return postJson<BranchRecord, BranchDraft>('/scheduling/branches', draft);
+  },
   listServices() {
     return getJson<ClinicService[]>('/scheduling/services');
   },

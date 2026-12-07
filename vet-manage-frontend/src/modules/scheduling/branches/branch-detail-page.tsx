@@ -13,6 +13,7 @@ export function BranchDetailPage() {
   useEffect(() => {
     let active = true;
     if (!id) return;
+
     schedulingApi.getManagedBranch(id)
       .then((item) => {
         if (active) setBranch(item);
@@ -31,6 +32,7 @@ export function BranchDetailPage() {
   if (!id) {
     return (
       <section className="inventory-page branches-page">
+        <Link className="back-link" to="/appointments/branches">← Volver a sucursales</Link>
         <div className="branches-error" role="alert">La sucursal no existe</div>
       </section>
     );

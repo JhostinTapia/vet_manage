@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { schedulingApi } from '../services/scheduling-api';
 import type { BranchRecord } from '../types';
 import { BranchList } from './branch-list';
@@ -34,10 +35,17 @@ export function BranchesPage() {
         <div>
           <span className="eyebrow">Agenda · Sucursales</span>
           <h2>Sucursales</h2>
-          <p>Selecciona una sucursal para consultar o modificar sus datos.</p>
+          <p>Consulta todas las sucursales y selecciona una para modificar sus datos.</p>
         </div>
+        <Link className="button button--primary" to="/appointments/branches/new">Registrar sucursal</Link>
       </div>
       <div className="catalog-card">
+        <div className="catalog-card__heading">
+          <div>
+            <h3>Sucursales registradas</h3>
+            <p>Se muestran sucursales activas e inactivas.</p>
+          </div>
+        </div>
         {loading ? (
           <div className="empty-state" role="status">Cargando sucursales…</div>
         ) : problem ? (
