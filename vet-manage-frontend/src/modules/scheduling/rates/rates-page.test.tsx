@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastContext } from '../../../common/components/toast-context';
@@ -11,8 +11,8 @@ import {
   FORBIDDEN_RATE_MESSAGE,
   INVALID_RATE_MESSAGE,
   REQUIRED_RATE_MESSAGE,
-  RatesPage,
-} from './rates-page';
+} from './rate-display';
+import { RatesPage } from './rates-page';
 
 vi.mock('../services/scheduling-api', () => ({
   schedulingApi: {
@@ -78,12 +78,18 @@ function renderPage(
   );
 }
 
-async function submitAmount(value?: string) {
+async function openRegistration(user = userEvent.setup()) {
+  await screen.findByRole('cell', { name: 'Consulta general' });
+  await user.click(screen.getByRole('button', { name: 'Registrar tarifa' }));
+  return screen.getByRole('dialog', { name: 'Registrar tarifa' });
+}
+
+async function submitAmount(value: string) {
   renderPage();
   const user = userEvent.setup();
-  await screen.findByRole('option', { name: 'Consulta general' });
+  await openRegistration(user);
   const input = await screen.findByRole('textbox', { name: 'Tarifa USD' });
-  if (value !== undefined) await user.type(input, value);
+  await user.type(input, value);
   await user.click(screen.getByRole('button', { name: 'Guardar' }));
   return input;
 }
@@ -91,6 +97,8 @@ async function submitAmount(value?: string) {
 describe('RatesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    HTMLDialogElement.prototype.showModal ??= function () { this.setAttribute('open', ''); };
+    HTMLDialogElement.prototype.close ??= function () { this.removeAttribute('open'); };
     vi.mocked(schedulingApi.listBranches).mockResolvedValue([
       { id: 'branch-loja', nombre: 'Loja', salas: [] },
     ]);
@@ -115,19 +123,15 @@ describe('RatesPage', () => {
       .toHaveTextContent(INVALID_RATE_MESSAGE);
   });
 
-  it('CP-025-06 usa un campo numérico para impedir texto libre', async () => {
+  it('CP-025-06 conserva la entrada original para validar el importe', async () => {
     renderPage();
+    await openRegistration();
     const input = await screen.findByRole('textbox', { name: 'Tarifa USD' });
     expect(input).toHaveAttribute('type', 'text');
   });
 
   it('CP-025-06 valida texto inválido mediante la validación del formulario', async () => {
-    renderPage();
-    await screen.findByRole('option', { name: 'Consulta general' });
-    const input = await screen.findByRole('textbox', { name: 'Tarifa USD' });
-    fireEvent.change(input, { target: { value: '' } });
-    Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: true } });
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Guardar' }));
+    const input = await submitAmount('abc');
     expect(within(input.closest('label') as HTMLElement).getByRole('alert'))
       .toHaveTextContent(INVALID_RATE_MESSAGE);
   });
@@ -141,9 +145,9 @@ describe('RatesPage', () => {
   it('CP-025-08 muestra debajo del campo el mensaje exacto para tarifa vacía', async () => {
     vi.mocked(ratesApi.list).mockResolvedValue([makeRate('r', 20)]);
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar importe' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar importe' }));
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    const input = screen.getByLabelText('Tarifa USD');
+    const input = screen.getByLabelText(/Nuevo importe/);
     expect(within(input.closest('label') as HTMLElement).getByRole('alert'))
       .toHaveTextContent(REQUIRED_RATE_MESSAGE);
   });
@@ -153,8 +157,10 @@ describe('RatesPage', () => {
     vi.mocked(ratesApi.save).mockResolvedValue(makeRate('rate-20', 20));
     renderPage();
 
-    await screen.findByRole('option', { name: 'Consulta general' });
-    await user.type(await screen.findByRole('textbox', { name: 'Tarifa USD' }), '20.00');
+    const dialog = await openRegistration(user);
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Sucursal' }), 'branch-loja');
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Servicio' }), 'service-consulta');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Tarifa USD' }), '20.00');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(ratesApi.save).toHaveBeenCalledWith({
@@ -174,9 +180,11 @@ describe('RatesPage', () => {
     vi.mocked(ratesApi.update).mockResolvedValue(makeRate('rate-20', 25));
     renderPage();
 
-    await screen.findByRole('option', { name: 'Consulta general' });
-    await user.click(screen.getByRole('button', { name: 'Cambiar importe' }));
-    await user.type(await screen.findByRole('textbox', { name: 'Tarifa USD' }), '25,00');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Editar importe' }));
+    const dialog = screen.getByRole('dialog', { name: 'Cambiar importe' });
+    expect(dialog).toHaveAccessibleDescription('Consulta general · Loja');
+    await user.type(within(dialog).getByRole('textbox', { name: /Nuevo importe/ }), '25,00');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(ratesApi.update).toHaveBeenCalledWith('rate-20', 25);
@@ -189,7 +197,8 @@ describe('RatesPage', () => {
     vi.mocked(ratesApi.history).mockResolvedValue([{ id: 'h', tipo: 'REGISTRO', importeAnterior: null, importeNuevo: '20', fechaHora: '2026-12-01T14:00:00Z', hasta: null, vigente: true, responsable: null }]);
     renderPage();
     await userEvent.click(await screen.findByRole('button', { name: 'Ver historial' }));
-    expect(await screen.findByRole('listitem')).toHaveTextContent('Responsable no registrado');
+    const dialog = screen.getByRole('dialog', { name: 'Historial de tarifa' });
+    expect(await within(dialog).findByRole('listitem')).toHaveTextContent('Responsable no registrado');
     expect(ratesApi.history).toHaveBeenCalledWith('r');
   });
 
@@ -215,8 +224,10 @@ describe('RatesPage', () => {
     });
     renderPage();
 
-    await user.selectOptions(await screen.findByLabelText('Servicio'), 'service-vacunacion');
-    await user.type(await screen.findByRole('textbox', { name: 'Tarifa USD' }), '20.00');
+    const dialog = await openRegistration(user);
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Sucursal' }), 'branch-loja');
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Servicio' }), 'service-vacunacion');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Tarifa USD' }), '20.00');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(ratesApi.save).toHaveBeenCalledWith({
@@ -281,12 +292,15 @@ describe('RatesPage', () => {
     vi.mocked(ratesApi.update).mockRejectedValue(new ApiError('Forbidden', 403));
     renderPage();
 
-    await screen.findByRole('option', { name: 'Consulta general' });
-    await user.click(screen.getByRole('button', { name: 'Cambiar importe' }));
-    await user.type(await screen.findByRole('textbox', { name: 'Tarifa USD' }), '25,00');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Editar importe' }));
+    const dialog = screen.getByRole('dialog', { name: 'Cambiar importe' });
+    expect(dialog).toHaveAccessibleDescription('Consulta general · Loja');
+    await user.type(within(dialog).getByRole('textbox', { name: /Nuevo importe/ }), '25,00');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(await screen.findByText(FORBIDDEN_RATE_MESSAGE)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByRole('cell', { name: 'USD 20.00' })).toBeInTheDocument();
   });
 
@@ -304,6 +318,31 @@ describe('RatesPage', () => {
     expect(await screen.findByRole('cell', { name: 'USD 20.00' })).toBeInTheDocument();
     expect(ratesApi.save).not.toHaveBeenCalled();
     expect(ratesApi.update).not.toHaveBeenCalled();
+  });
+
+  it('pagina el catálogo y vuelve a la primera página al buscar o cambiar el tamaño', async () => {
+    const user = userEvent.setup();
+    vi.mocked(ratesApi.listServices).mockResolvedValue(
+      Array.from({ length: 12 }, (_, index) => ({
+        id: `service-${index}`,
+        nombre: `Atención ${index + 1}`,
+        duracionMaximaMin: 30,
+        estado: true,
+      })),
+    );
+    renderPage();
+
+    expect(await screen.findByText('1–10 de 12 resultados')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    expect(screen.getByText('11–12 de 12 resultados')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
+    expect(screen.queryByRole('cell', { name: 'Atención 1' })).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filas por página' }), '20');
+    expect(screen.getByText('1–12 de 12 resultados')).toBeInTheDocument();
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar servicio' }), 'atencion 12');
+    expect(screen.getByText('1 de 1 resultado')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Atención 12' })).toBeInTheDocument();
   });
 
   it('CP-025-09 muestra acceso denegado sin rates:read', () => {
