@@ -6,6 +6,7 @@ import { Route } from 'react-router-dom';
 import { RequirePermission } from '../auth/components/require-permission';
 import { BlockRegisterPage } from './blocks/block-register-page';
 import { BranchesPage } from './branches/branches-page';
+import { BranchDetailPage } from './branches/branch-detail-page';
 import { ClinicServiceModifyPage } from './clinic-services/clinic-service-modify-page';
 import { ClinicServiceRegisterPage } from './clinic-services/clinic-service-register-page';
 import { ClinicServicesPage } from './clinic-services/clinic-services-page';
@@ -36,6 +37,7 @@ const PAGES: Record<SchedulingPath, ComponentType> = {
 
 // Páginas de una sección que no aparecen en el menú, como los formularios de registro.
 const SUBPAGES: { path: string; permission: string; Page: ComponentType }[] = [
+  { path: 'branches/:id', permission: 'branches:manage', Page: BranchDetailPage },
   { path: 'blocks/new', permission: 'schedule-blocks:create', Page: BlockRegisterPage },
   { path: 'clinic-services/new', permission: 'services:manage', Page: ClinicServiceRegisterPage },
   { path: 'clinic-services/:id/edit', permission: 'services:manage', Page: ClinicServiceModifyPage },
