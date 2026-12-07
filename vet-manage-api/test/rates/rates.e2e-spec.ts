@@ -86,6 +86,7 @@ describe('RatesService with PostgreSQL (HU-025, e2e)', () => {
 
   afterAll(async () => {
     if (patientId) await prisma.cita.deleteMany({ where: { pacienteId: patientId } });
+    if (serviceId) await prisma.historialTarifa.deleteMany({ where: { tarifa: { servicioId: serviceId } } });
     if (serviceId) await prisma.tarifa.deleteMany({ where: { servicioId: serviceId } });
     if (patientId) await prisma.patient.deleteMany({ where: { id: patientId } });
     if (breedId) await prisma.breed.deleteMany({ where: { id: breedId } });
@@ -123,17 +124,17 @@ describe('RatesService with PostgreSQL (HU-025, e2e)', () => {
       servicioId: serviceId!,
       sucursalId: branchId!,
       importe: 20,
-    });
+    }, veterinarianId!);
     expect(Number(initialRate.importe)).toBe(20);
 
     const firstAppointment = await createAppointment('2027-01-10');
     expect(Number(firstAppointment.importeReserva)).toBe(20);
 
-    await rates.update(initialRate.id, { importe: 25 });
+    await rates.update(initialRate.id, { importe: 25 }, veterinarianId!);
     const activeRate = await rates.getActiveRate(serviceId!, branchId!);
     expect(Number(activeRate?.importe)).toBe(25);
     expect(await prisma.tarifa.findUnique({ where: { id: initialRate.id }, select: { estado: true } }))
-      .toMatchObject({ estado: false });
+      .toMatchObject({ estado: true });
 
     const secondRate = await prisma.tarifa.findFirst({
       where: { servicioId: serviceId!, sucursalId: branchId!, estado: true },
@@ -148,6 +149,17 @@ describe('RatesService with PostgreSQL (HU-025, e2e)', () => {
       select: { id: true, importeReserva: true },
     });
     expect(appointments.map((appointment) => Number(appointment.importeReserva))).toEqual([20, 25]);
+
+    const history = () => prisma.historialTarifa.findMany({ where: { tarifaId: initialRate.id }, orderBy: { fechaHora: 'asc' } });
+    const before = await history();
+    expect(before.map(item => item.realizadoPorId)).toEqual([veterinarianId, veterinarianId]);
+    await expect(rates.update(initialRate.id, { importe: 25 }, veterinarianId!)).rejects.toThrow('igual al vigente');
+    expect(await history()).toEqual(before);
+    await Promise.all([26, 27].map(importe => rates.update(initialRate.id, { importe }, veterinarianId!)));
+    const events = await history();
+    expect(events).toHaveLength(4);
+    expect(events[2].importeAnterior?.toNumber()).toBe(25);
+    expect(events[3].importeAnterior?.toString()).toBe(events[2].importeNuevo?.toString());
 
     await rates.deactivateService(serviceId!);
     const appointmentsAfterDeactivation = await prisma.cita.findMany({
