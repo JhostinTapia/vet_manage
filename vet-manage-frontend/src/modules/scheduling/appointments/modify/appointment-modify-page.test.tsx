@@ -36,6 +36,7 @@ const DETAIL: AppointmentDetail = {
   salaId: 'r-1',
   sala: 'Consultorio 1',
   importeReserva: '20.00',
+  saldoPendiente: '20.00',
   tienePagoAprobado: false,
   cambioHorarioUtilizado: false,
 };

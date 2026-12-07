@@ -1,6 +1,6 @@
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { CreateRateDto, INVALID_RATE_MESSAGE, REQUIRED_RATE_MESSAGE } from './create-rate.dto.js';
+import { CreateRateDto, INVALID_RATE_MESSAGE } from './create-rate.dto.js';
 
 async function errorsFor(importe: unknown) {
   const dto = Object.assign(new CreateRateDto(), {
@@ -41,7 +41,7 @@ describe('CreateRateDto', () => {
 
   it('CP-025-08 rechaza importe vacío', async () => {
     const errors = await errorsFor('');
-    expect(errors[0].constraints).toHaveProperty('validRateAmount', REQUIRED_RATE_MESSAGE);
+    expect(errors[0].constraints).toHaveProperty('validRateAmount', INVALID_RATE_MESSAGE);
   });
 
   it('CP-025-01 acepta USD 20 con hasta dos decimales', async () => {

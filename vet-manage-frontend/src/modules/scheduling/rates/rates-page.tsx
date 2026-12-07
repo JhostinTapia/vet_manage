@@ -74,7 +74,7 @@ export function RatesPage() {
 
   function parseAmount(raw: string): number | null {
     if (raw.trim() === '') {
-      setAmountError(REQUIRED_RATE_MESSAGE);
+      setAmountError(editing ? REQUIRED_RATE_MESSAGE : INVALID_RATE_MESSAGE);
       return null;
     }
     const normalized = raw.trim().replace(',', '.');
@@ -163,14 +163,14 @@ export function RatesPage() {
         <h3>{editing ? 'Cambiar importe' : 'Registrar tarifa'}</h3>
         {editing && <p>Importe vigente USD {Number(editing.importe).toFixed(2)} <button type="button" disabled={saving} onClick={() => { setEditing(null); setAmount(''); }}>Cancelar</button></p>}
         <label className="field"><span>Sucursal</span>
-          <select disabled={Boolean(editing) || saving} value={branchId} onChange={(event) => setBranchId(event.target.value)}>
+          <select aria-label="Sucursal" disabled={Boolean(editing) || saving} value={branchId} onChange={(event) => setBranchId(event.target.value)}>
             <option value="">Seleccione la sucursal</option>
             {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.nombre}</option>)}
           </select>
           {submitted && !branchId && <small role="alert">Seleccione la sucursal</small>}
         </label>
         <label className="field"><span>Servicio</span>
-          <select disabled={Boolean(editing) || saving} value={serviceId} onChange={(event) => setServiceId(event.target.value)}>
+          <select aria-label="Servicio" disabled={Boolean(editing) || saving} value={serviceId} onChange={(event) => setServiceId(event.target.value)}>
             <option value="">Seleccione el servicio</option>
             {services.map((service) => <option key={service.id} value={service.id}>{service.nombre}</option>)}
           </select>
