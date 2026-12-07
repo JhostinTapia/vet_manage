@@ -12,6 +12,13 @@ export type Branch = {
   salas: Room[];
 };
 
+export type BranchRecord = {
+  id: string;
+  nombre: string;
+  direccion: string;
+  estado: boolean;
+};
+
 export type ClinicService = {
   id: string;
   nombre: string;

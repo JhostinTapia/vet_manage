@@ -22,6 +22,27 @@ export class BranchRepository {
     });
   }
 
+  findManagedBranches() {
+    return this.prisma.sucursal.findMany({
+      orderBy: { nombre: 'asc' },
+      select: { id: true, nombre: true, direccion: true, estado: true },
+    });
+  }
+
+  findManagedBranchById(id: string) {
+    return this.prisma.sucursal.findUnique({
+      where: { id },
+      select: { id: true, nombre: true, direccion: true, estado: true },
+    });
+  }
+
+  deactivate(id: string) {
+    return this.prisma.sucursal.updateMany({
+      where: { id, estado: true },
+      data: { estado: false },
+    });
+  }
+
   findActiveServices() {
     return this.prisma.servicio.findMany({
       where: { estado: true },

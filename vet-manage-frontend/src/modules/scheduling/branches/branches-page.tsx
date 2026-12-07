@@ -1,6 +1,78 @@
-import { SectionPlaceholder } from '../components/section-placeholder';
+import { useEffect, useState } from 'react';
+import { useToast } from '../../../common/components/toast-context';
+import { schedulingApi } from '../services/scheduling-api';
+import type { BranchRecord } from '../types';
+import { BranchList } from './branch-list';
+import './branches.css';
 
-// Administración de sucursales
 export function BranchesPage() {
-  return <SectionPlaceholder path="branches" />;
+  const { showToast, confirm } = useToast();
+  const [branches, setBranches] = useState<BranchRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [problem, setProblem] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const [pendingId, setPendingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    schedulingApi.listManagedBranches()
+      .then((items) => {
+        if (active) {
+          setBranches(items);
+          setProblem('');
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) setProblem(error instanceof Error ? error.message : 'No se pudieron consultar las sucursales.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  async function deactivate(branch: BranchRecord) {
+    const accepted = await confirm(
+      `¿Confirma dar de baja la sucursal "${branch.nombre}"? Las citas existentes se conservarán.`,
+      'Dar de baja',
+      'danger',
+    );
+    if (!accepted) return;
+
+    setPendingId(branch.id);
+    try {
+      await schedulingApi.deactivateBranch(branch.id);
+      showToast('Sucursal dada de baja correctamente', 'success');
+      setReloadKey((key) => key + 1);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'No se pudo dar de baja la sucursal.', 'error');
+    } finally {
+      setPendingId(null);
+    }
+  }
+
+  return (
+    <section className="inventory-page branches-page">
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">Agenda · Sucursales</span>
+          <h2>Sucursales</h2>
+          <p>Las sucursales inactivas no están disponibles para agendar.</p>
+        </div>
+      </div>
+      <div className="catalog-card">
+        {loading ? (
+          <div className="empty-state" role="status">Cargando sucursales…</div>
+        ) : problem ? (
+          <div className="branches-error" role="alert">{problem}</div>
+        ) : branches.length === 0 ? (
+          <div className="empty-state" role="status"><strong>No hay sucursales registradas</strong></div>
+        ) : (
+          <BranchList branches={branches} pendingId={pendingId} onDeactivate={deactivate} />
+        )}
+      </div>
+    </section>
+  );
 }
