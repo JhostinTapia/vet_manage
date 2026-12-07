@@ -44,7 +44,7 @@ export function RatesPage() {
   const [operationError, setOperationError] = useState('');
   const [message, setMessage] = useState('');
   const [updatingServiceId, setUpdatingServiceId] = useState('');
-  const { showToast, confirm } = useToast();
+  const { confirm } = useToast();
 
   useEffect(() => {
     if (!canRead) return;
@@ -127,44 +127,17 @@ export function RatesPage() {
     void save();
   }
 
-  async function toggleService(service: RateService) {
-    if (!canManage) {
-      setGlobalError(FORBIDDEN_RATE_MESSAGE);
-      return;
-    }
-    //'button--danger-soft' : 'button--success-soft
-    const accepted = await confirm(
-      service.estado
-        ? '¿Estás seguro de que deseas desactivar este servicio?'
-        : '¿Deseas activar este servicio?',
-      service.estado ? 'Sí, Activar' : 'Sí, Desactivar',
-      service.estado ? 'success' : 'danger'
-    );
-
-    if (!accepted) return;
-
-    setGlobalError('');
+  async function toggleRate(rate: Rate) {
+    if (rate.estado && !await confirm(`¿Inactivar la tarifa de ${rate.servicio.nombre} en ${rate.sucursal.nombre}?`, 'Inactivar', 'danger')) return;
+    setUpdatingServiceId(rate.id);
     setOperationError('');
     setMessage('');
-    setUpdatingServiceId(service.id);
     try {
-      const updated = service.estado
-        ? await ratesApi.deactivateService(service.id)
-        : await ratesApi.activateService(service.id);
-      setServices((current) => current.map((item) => item.id === service.id
-        ? { ...item, estado: updated.estado }
-        : item));
-      if (updated.estado) {
-        setServiceId(updated.id);
-      } else if (serviceId === service.id) {
-        setServiceId(services.find((item) => item.id !== service.id && item.estado)?.id ?? '');
-      }
-      setMessage(updated.estado ? 'Servicio activado correctamente' : 'Servicio inactivado correctamente');
-      showToast(updated.estado ? 'Servicio activado correctamente' : 'Servicio inactivado correctamente');
-    } catch (cause) {
-      const globalError = globalErrorMessage(cause, 'No se pudo actualizar el estado del servicio');
-      setGlobalError(globalError);
-      setOperationError(globalError ? '' : operationErrorMessage(cause, 'No se pudo actualizar el estado del servicio'));
+      const updated = await ratesApi.setStatus(rate.id, !rate.estado);
+      setRates(current => current.map(item => item.id === updated.id ? updated : item));
+      setMessage(updated.estado ? 'Tarifa reactivada correctamente' : 'Tarifa inactivada correctamente');
+    } catch (error) {
+      setOperationError(operationErrorMessage(error, 'No se pudo cambiar el estado'));
     } finally {
       setUpdatingServiceId('');
     }
@@ -237,14 +210,14 @@ export function RatesPage() {
           </thead>
           <tbody>
             {tableRows.map(({ branch, service, rate }) => {
-              const isActive = service.estado && Boolean(rate?.estado);
+              const isActive = Boolean(rate?.estado);
               return (
                 <tr key={`${branch.id}-${service.id}`}>
                   <td>{branch.nombre}</td>
                   <td>{service.nombre}</td>
                   <td className="price-cell">{rate ? `USD ${Number(rate.importe).toFixed(2)}` : 'Sin tarifa'}</td>
-                  <td><span className={`tag  ${service.estado ? 'tag-green' : 'tag-red'
-                          }`}>{isActive ? 'Activa' : 'Inactiva'}</span></td>
+                  <td><span className={`tag  ${isActive ? 'tag-green' : 'tag-red'
+                          }`}>{!rate ? '—' : isActive ? 'Activa' : 'Inactiva'}</span></td>
                   <td>{rate ? new Date(rate.fechaVigencia).toLocaleDateString('es-EC', { timeZone: 'America/Guayaquil' }) : '—'}</td>
                   {canManage && (
                     <td>
@@ -256,26 +229,9 @@ export function RatesPage() {
                         setAmountError('');
                         amountInput.current?.focus();
                       }}>Cambiar importe</button>}
-                      <button
-                        type="button"
-                        aria-label={service.estado ? 'Inactivar servicio' : 'Activar servicio'}
-                        className={`button button--small ${service.estado ? 'button--danger-soft' : 'button--success-soft'
-                          }`}
-                        onClick={() => {
-                          //const action = service.estado ? 'inactivar' : 'activar';
-
-                          /*const confirmed = window.confirm(
-                            `¿Estás seguro de que deseas ${action} el servicio "${service.nombre}"?`
-                          );
-
-                          if (confirmed) {*/
-                          void toggleService(service);
-                          //}
-                        }}
-                        disabled={updatingServiceId === service.id}
-                      >
-                        {service.estado ? 'Inactivar servicio' : 'Activar servicio'}
-                      </button>
+                      {rate && <button className="button button--small" type="button" disabled={Boolean(updatingServiceId)} onClick={() => void toggleRate(rate)}>
+                        {rate.estado ? 'Inactivar tarifa' : 'Reactivar tarifa'}
+                      </button>}
                     </td>
                   )}
                 </tr>

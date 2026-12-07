@@ -35,6 +35,9 @@ export const ratesApi = {
   update(id: string, importe: number) {
     return patchJson<Rate, { importe: number }>(`/scheduling/rates/${id}`, { importe });
   },
+  setStatus(id: string, estado: boolean) {
+    return patchJson<Rate, { estado: boolean }>(`/scheduling/rates/${id}/status`, { estado });
+  },
   deactivateService(id: string) {
     return patchJson<{ id: string; nombre: string; estado: boolean }, Record<string, never>>(
       `/scheduling/rates/services/${id}/deactivate`,

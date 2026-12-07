@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseBoolPipe, ParseUUIDPipe, Patch, Post, Query, Req } from '@nestjs/common';
 import { success } from '../../../../common/errors/api-response.js';
 import { RequirePermissions } from '../../../identity/decorators/require-permissions.decorator.js';
 import type { AuthenticatedRequest } from '../../../identity/types/authenticated-request.js';
@@ -35,6 +35,12 @@ export class RatesController {
   @RequirePermissions('rates:manage')
   async update(@Param('id') id: string, @Body() dto: UpdateRateDto, @Req() request: AuthenticatedRequest) {
     return success(await this.rates.update(id, dto, request.user?.id), 'Tarifa actualizada correctamente');
+  }
+
+  @Patch(':id/status')
+  @RequirePermissions('rates:manage')
+  async setStatus(@Param('id', ParseUUIDPipe) id: string, @Body('estado', new ParseBoolPipe()) estado: boolean, @Req() request: AuthenticatedRequest) {
+    return success(await this.rates.setStatus(id, estado, request.user!.id), 'Estado de tarifa actualizado');
   }
 
   @Patch('services/:id/deactivate')

@@ -32,6 +32,10 @@ export class RatesService {
     return this.rates.changeAmount(id, dto.importe, actorId);
   }
 
+  setStatus(id: string, estado: boolean, actor: string) {
+    return this.rates.setStatus(id, estado, actor);
+  }
+
   async deactivateService(id: string) {
     const service = await this.rates.findService(id);
     if (!service) throw ApiException.notFound('Servicio no encontrado');

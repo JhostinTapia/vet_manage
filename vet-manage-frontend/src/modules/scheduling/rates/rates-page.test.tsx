@@ -26,6 +26,7 @@ vi.mock('./rates-api', () => ({
     list: vi.fn(),
     save: vi.fn(),
     update: vi.fn(),
+    setStatus: vi.fn(),
     deactivateService: vi.fn(),
     activateService: vi.fn(),
   },
@@ -178,57 +179,13 @@ describe('RatesPage', () => {
     expect(screen.getByRole('cell', { name: 'Activa' })).toBeInTheDocument();
   });
 
-  it('CP-025-03 mantiene el servicio y sus citas/tarifas visibles al inactivarlo', async () => {
-    const user = userEvent.setup();
-    vi.mocked(ratesApi.list).mockResolvedValue([makeRate('rate-20', 20)]);
-    vi.mocked(ratesApi.deactivateService).mockResolvedValue({
-      id: 'service-consulta',
-      nombre: 'Consulta general',
-      estado: false,
-    });
+  it.each([true, false])('cambia el estado por ID, activa=%s', async estado => {
+    vi.mocked(ratesApi.list).mockResolvedValue([makeRate('r', 110, estado)]);
+    vi.mocked(ratesApi.setStatus).mockResolvedValue(makeRate('r', 110, !estado));
     renderPage();
-
-    const serviceOption = await screen.findByRole('option', { name: 'Consulta general' });
-    await user.click(await screen.findByRole('button', { name: 'Inactivar servicio' }));
-
-    expect(ratesApi.deactivateService).toHaveBeenCalledWith('service-consulta');
-    expect(await screen.findByRole('cell', { name: 'USD 20.00' })).toBeInTheDocument();
-    expect(screen.getByRole('cell', { name: 'Inactiva' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Activar servicio' })).toBeInTheDocument();
-    expect(serviceOption).toBeInTheDocument();
-    expect(serviceOption).not.toBeDisabled();
-  });
-
-  it('CP-025-03 reactiva un servicio y lo conserva disponible en el selector', async () => {
-    const user = userEvent.setup();
-    vi.mocked(ratesApi.listServices).mockResolvedValue([
-      { id: 'service-consulta', nombre: 'Consulta general', duracionMaximaMin: 30, estado: true },
-      { id: 'service-vacunacion', nombre: 'Vacunación', duracionMaximaMin: 30, estado: false },
-    ]);
-    vi.mocked(ratesApi.activateService).mockResolvedValue({
-      id: 'service-vacunacion',
-      nombre: 'Vacunación',
-      estado: true,
-    });
-    vi.mocked(ratesApi.list).mockResolvedValue([
-      {
-        ...makeRate('rate-vacunacion', 18),
-        servicioId: 'service-vacunacion',
-        servicio: { id: 'service-vacunacion', nombre: 'Vacunación', estado: false },
-      },
-    ]);
-    renderPage();
-
-    const inactiveOption = await screen.findByRole('option', { name: 'Vacunación' });
-    expect(inactiveOption).not.toBeDisabled();
-    const serviceRow = screen.getByRole('row', { name: /Vacunación/ });
-    await user.click(within(serviceRow).getByRole('button', { name: 'Activar servicio' }));
-
-    expect(ratesApi.activateService).toHaveBeenCalledWith('service-vacunacion');
-    const updatedRow = screen.getByRole('row', { name: /Vacunación/ });
-    expect(within(updatedRow).getByRole('button', { name: 'Inactivar servicio' })).toBeInTheDocument();
-    expect(within(updatedRow).getByRole('cell', { name: 'Activa' })).toBeInTheDocument();
-    expect(inactiveOption).not.toBeDisabled();
+    await userEvent.click(await screen.findByRole('button', { name: estado ? 'Inactivar tarifa' : 'Reactivar tarifa' }));
+    expect(ratesApi.setStatus).toHaveBeenCalledWith('r', !estado);
+    expect(await screen.findByRole('cell', { name: !estado ? 'Activa' : 'Inactiva' })).toBeInTheDocument();
   });
 
   it('permite seleccionar un servicio inactivo y asignarle tarifa sin cambiar su estado', async () => {
@@ -254,7 +211,7 @@ describe('RatesPage', () => {
       importe: 20,
     });
     const row = screen.getByRole('row', { name: /Vacunación/ });
-    expect(within(row).getByRole('cell', { name: 'Inactiva' })).toBeInTheDocument();
+    expect(within(row).getByRole('cell', { name: 'Activa' })).toBeInTheDocument();
     expect(within(row).getByRole('cell', { name: 'USD 20.00' })).toBeInTheDocument();
   });
 

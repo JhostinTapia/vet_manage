@@ -75,6 +75,20 @@ export class RateRepository {
     });
   }
 
+  setStatus(id: string, estado: boolean, realizadoPorId: string) {
+    return this.prisma.$transaction(async tx => {
+      const rate = await lockRate(tx, id);
+      if (rate.estado === estado) return rate;
+      const fechaHora = new Date(Math.max(Date.now(), rate.fechaVigencia.getTime() + 1));
+      return tx.tarifa.update({ where: { id }, select: rateSelect, data: {
+        estado, fechaVigencia: fechaHora, historial: { create: {
+          tipo: estado ? 'REACTIVACION' : 'INACTIVACION', fechaHora, realizadoPorId,
+          importeAnterior: rate.importe, importeNuevo: rate.importe,
+        } },
+      } });
+    });
+  }
+
   async create(servicioId: string, sucursalId: string, importe: number, realizadoPorId?: string) {
     try {
       return await this.prisma.tarifa.create({
