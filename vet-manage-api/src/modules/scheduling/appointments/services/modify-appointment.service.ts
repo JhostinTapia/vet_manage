@@ -33,6 +33,7 @@ export class ModifyAppointmentService {
     const appointment = await this.repository.findDetail(id);
     if (!appointment) throw this.notFound();
 
+    const saldo = appointment.pagos.reduce((pendiente, pago) => pendiente.minus(pago.importe), appointment.importeReserva);
     const client = appointment.paciente.client;
     const inicio = toLocalDateTime(appointment.fechaHora);
     const fin = toLocalDateTime(appointment.fechaHoraFin);
@@ -55,6 +56,7 @@ export class ModifyAppointmentService {
       salaId: appointment.salaId,
       sala: appointment.sala.nombre,
       importeReserva: appointment.importeReserva.toString(),
+      saldoPendiente: saldo.isNegative() ? '0.00' : saldo.toFixed(2),
       tienePagoAprobado: appointment.pagos.length > 0,
       cambioHorarioUtilizado: await this.repository.clientHasChangedSchedule(client.id),
     };
