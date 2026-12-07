@@ -11,8 +11,16 @@
 .branch-detail dt { color: #8a96a3; font-size: 12px; font-weight: 650; }
 .branch-detail dd { margin: 0; color: #26323d; font-size: 13px; }
 
+.branches-page .page-heading .button { flex-shrink: 0; white-space: nowrap; }
+.branches-page .catalog-card__heading { display: flex; justify-content: space-between; padding: 22px 24px; border-bottom: 1px solid #eef1f4; }
+.branches-page .catalog-card__heading h3 { margin: 0 0 4px; color: #26323d; font-size: 15px; }
+.branches-page .catalog-card__heading p { margin: 0; color: #99a4b0; font-size: 11px; }
+.branches-page .form-grid { grid-template-columns: 1fr; }
+.branches-page .field input[aria-invalid="true"] { border-color: #de7c82; }
+
 @media (max-width: 560px) {
-  .branches-error { margin: 16px; }
+  .branches-page .catalog-card__heading { padding: 18px 16px; }
+  .branches-page .branches-error { margin: 16px; }
   .branch-detail { padding: 18px; }
   .branch-detail dl > div { grid-template-columns: 1fr; gap: 6px; }
 }

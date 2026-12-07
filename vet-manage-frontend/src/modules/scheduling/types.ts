@@ -19,6 +19,8 @@ export type BranchRecord = {
   estado: boolean;
 };
 
+export type BranchDraft = Pick<BranchRecord, 'nombre' | 'direccion'>;
+
 export type ClinicService = {
   id: string;
   nombre: string;
