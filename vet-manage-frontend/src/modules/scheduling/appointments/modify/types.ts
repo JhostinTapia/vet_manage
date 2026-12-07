@@ -18,6 +18,7 @@ export type AppointmentDetail = {
   salaId: string;
   sala: string;
   importeReserva: string;
+  saldoPendiente: string;
   tienePagoAprobado: boolean;
   cambioHorarioUtilizado: boolean;
 };

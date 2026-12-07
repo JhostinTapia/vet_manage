@@ -77,7 +77,7 @@ export class AppointmentModificationRepository {
         veterinario: {
           select: { person: { select: { firstName: true, lastName: true } } },
         },
-        pagos: { where: { estado: 'APROBADO' }, select: { id: true }, take: 1 },
+        pagos: { where: { estado: 'APROBADO' }, select: { importe: true } },
       },
     });
   }
