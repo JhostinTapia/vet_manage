@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { schedulingApi } from '../services/scheduling-api';
-import type { Branch } from '../types';
+import type { BranchRecord } from '../types';
+import { BranchList } from './branch-list';
 import './branches.css';
 
 // Administración de sucursales
 export function BranchesPage() {
-  const [branches, setBranches] = useState<Branch[]>([]);
+  const [branches, setBranches] = useState<BranchRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState('');
 
   useEffect(() => {
     let active = true;
-    schedulingApi.listBranches()
+    schedulingApi.listManagedBranches()
       .then((items) => {
         if (active) setBranches(items);
       })
@@ -34,16 +35,15 @@ export function BranchesPage() {
         <div>
           <span className="eyebrow">Agenda · Sucursales</span>
           <h2>Sucursales</h2>
-          <p>Consulta las sucursales activas y registra una nueva sede.</p>
+          <p>Consulta todas las sucursales registradas y su estado.</p>
         </div>
         <Link className="button button--primary" to="/appointments/branches/new">Registrar sucursal</Link>
       </div>
-
       <div className="catalog-card">
         <div className="catalog-card__heading">
           <div>
             <h3>Sucursales registradas</h3>
-            <p>Solo se muestran las disponibles para agendar.</p>
+            <p>Se muestran sucursales activas e inactivas.</p>
           </div>
         </div>
         {loading ? (
@@ -53,19 +53,7 @@ export function BranchesPage() {
         ) : branches.length === 0 ? (
           <div className="empty-state" role="status"><strong>No hay sucursales registradas</strong></div>
         ) : (
-          <div className="product-table-wrap">
-            <table className="product-table branches-table" aria-label="Sucursales">
-              <thead><tr><th>Nombre</th><th>Estado</th></tr></thead>
-              <tbody>
-                {branches.map((branch) => (
-                  <tr key={branch.id}>
-                    <td><strong>{branch.nombre}</strong></td>
-                    <td><span className="branch-status">Activa</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <BranchList branches={branches} />
         )}
       </div>
     </section>

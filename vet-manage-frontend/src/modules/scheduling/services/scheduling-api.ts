@@ -35,6 +35,12 @@ export const schedulingApi = {
   listBranches() {
     return getJson<Branch[]>('/scheduling/branches');
   },
+  listManagedBranches() {
+    return getJson<BranchRecord[]>('/scheduling/branches/management');
+  },
+  getManagedBranch(id: string) {
+    return getJson<BranchRecord>(`/scheduling/branches/management/${encodeURIComponent(id)}`);
+  },
   registerBranch(draft: BranchDraft) {
     return postJson<BranchRecord, BranchDraft>('/scheduling/branches', draft);
   },

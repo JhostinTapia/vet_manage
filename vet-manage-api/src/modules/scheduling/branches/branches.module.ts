@@ -3,6 +3,7 @@ import { PrismaModule } from '../../../infrastructure/database/prisma/prisma.mod
 import { IdentityModule } from '../../identity/identity.module.js';
 import { BranchRepository } from './repositories/branch.repository.js';
 import { BranchesController } from './routes/branches.controller.js';
+import { ConsultBranchesService } from './services/consult-branches.service.js';
 import { ListBranchesService } from './services/list-branches.service.js';
 import { RegisterBranchService } from './services/register-branch.service.js';
 
@@ -10,7 +11,7 @@ import { RegisterBranchService } from './services/register-branch.service.js';
 @Module({
   imports: [PrismaModule, IdentityModule],
   controllers: [BranchesController],
-  providers: [BranchRepository, ListBranchesService, RegisterBranchService],
+  providers: [BranchRepository, ConsultBranchesService, ListBranchesService, RegisterBranchService],
   exports: [BranchRepository],
 })
 export class BranchesModule {}
