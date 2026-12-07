@@ -4,7 +4,7 @@ import { CreateRateDto } from '../dtos/create-rate.dto.js';
 import { UpdateRateDto } from '../dtos/update-rate.dto.js';
 import { RateRepository } from '../repositories/rate.repository.js';
 
-export const INACTIVE_SERVICE_RATE_MESSAGE = 'El servicio no tiene una tarifa activa';
+export const INACTIVE_SERVICE_RATE_MESSAGE = 'El servicio no tiene una tarifa activa en esta sucursal';
 
 @Injectable()
 export class RatesService {
@@ -25,7 +25,7 @@ export class RatesService {
     const branch = await this.rates.findBranch(dto.sucursalId);
     if (!branch || !branch.estado) throw ApiException.badRequest('La sucursal no está activa');
 
-    return this.rates.upsert(dto.servicioId, dto.sucursalId, dto.importe, actorId);
+    return this.rates.create(dto.servicioId, dto.sucursalId, dto.importe, actorId);
   }
 
   async update(id: string, dto: UpdateRateDto, actorId?: string) {

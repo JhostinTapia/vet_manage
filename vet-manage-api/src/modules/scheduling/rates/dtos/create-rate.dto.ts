@@ -16,10 +16,10 @@ export const validRateAmount = {
 };
 
 export class CreateRateDto {
-  @IsUUID()
+  @IsUUID('all', { message: 'Seleccione el servicio' })
   servicioId!: string;
 
-  @IsUUID()
+  @IsUUID('all', { message: 'Seleccione la sucursal' })
   sucursalId!: string;
 
   @ValidateBy(validRateAmount)

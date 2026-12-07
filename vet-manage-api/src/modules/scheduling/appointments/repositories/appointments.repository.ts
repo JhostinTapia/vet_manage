@@ -140,7 +140,7 @@ export class AppointmentsRepository {
         select: { importe: true },
       });
       if (!tariff) {
-        throw ApiException.badRequest('El servicio no tiene una tarifa activa');
+        throw ApiException.badRequest('El servicio no tiene una tarifa activa en esta sucursal');
       }
 
       const endMinutes = startMinutes + dto.duracionMin;

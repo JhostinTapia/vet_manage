@@ -8,7 +8,7 @@ function build() {
     findBranch: vi.fn(),
     findMany: vi.fn(),
     findActive: vi.fn(),
-    upsert: vi.fn(),
+    create: vi.fn(),
     changeAmount: vi.fn(),
     deactivateService: vi.fn(),
     activateService: vi.fn(),
@@ -56,18 +56,18 @@ describe('RatesService', () => {
     const ctx = build();
     ctx.repository.findService.mockResolvedValue({ id: 's1', nombre: 'Consulta general', estado: true });
     ctx.repository.findBranch.mockResolvedValue({ id: 'b1', nombre: 'Loja', estado: true });
-    ctx.repository.upsert.mockResolvedValue({ id: 'r1', importe: 20 });
+    ctx.repository.create.mockResolvedValue({ id: 'r1', importe: 20 });
 
     await expect(ctx.service.save({ servicioId: 's1', sucursalId: 'b1', importe: 20 }))
       .resolves.toEqual({ id: 'r1', importe: 20 });
-    expect(ctx.repository.upsert).toHaveBeenCalledWith('s1', 'b1', 20, undefined);
+    expect(ctx.repository.create).toHaveBeenCalledWith('s1', 'b1', 20, undefined);
   });
 
   it('permite asignar una tarifa a un servicio inactivo sin habilitar reservas', async () => {
     const ctx = build();
     ctx.repository.findService.mockResolvedValue({ id: 's1', nombre: 'Consulta general', estado: false });
     ctx.repository.findBranch.mockResolvedValue({ id: 'b1', nombre: 'Loja', estado: true });
-    ctx.repository.upsert.mockResolvedValue({ id: 'r1', importe: 20 });
+    ctx.repository.create.mockResolvedValue({ id: 'r1', importe: 20 });
 
     await expect(ctx.service.save({ servicioId: 's1', sucursalId: 'b1', importe: 20 }))
       .resolves.toEqual({ id: 'r1', importe: 20 });
