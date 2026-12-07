@@ -37,6 +37,14 @@ export class BranchRepository {
     });
   }
 
+  updateManagedBranch(id: string, data: { nombre: string; direccion: string }) {
+    return this.prisma.sucursal.update({
+      where: { id },
+      data,
+      select: { id: true, nombre: true, direccion: true, estado: true },
+    });
+  }
+
   findActiveServices() {
     return this.prisma.servicio.findMany({
       where: { estado: true },

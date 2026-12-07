@@ -35,7 +35,7 @@ export function BranchesPage() {
         <div>
           <span className="eyebrow">Agenda · Sucursales</span>
           <h2>Sucursales</h2>
-          <p>Consulta todas las sucursales registradas y su estado.</p>
+          <p>Consulta todas las sucursales y selecciona una para modificar sus datos.</p>
         </div>
         <Link className="button button--primary" to="/appointments/branches/new">Registrar sucursal</Link>
       </div>

@@ -6,7 +6,7 @@ export function BranchList({ branches }: { branches: BranchRecord[] }) {
     <div className="product-table-wrap">
       <table className="product-table branches-table" aria-label="Sucursales">
         <thead>
-          <tr><th>Nombre</th><th>Estado</th><th>Ficha</th></tr>
+          <tr><th>Nombre</th><th>Estado</th><th>Acciones</th></tr>
         </thead>
         <tbody>
           {branches.map((branch) => (
@@ -15,7 +15,10 @@ export function BranchList({ branches }: { branches: BranchRecord[] }) {
               <td><span className={`branch-status ${branch.estado ? 'branch-status--active' : 'branch-status--inactive'}`}>
                 {branch.estado ? 'Activa' : 'Inactiva'}
               </span></td>
-              <td><Link className="button button--secondary button--small" to={`/appointments/branches/${encodeURIComponent(branch.id)}`}>Ver ficha</Link></td>
+              <td className="branch-actions">
+                <Link className="button button--secondary button--small" to={`/appointments/branches/${encodeURIComponent(branch.id)}`}>Ver ficha</Link>
+                <Link className="button button--ghost button--small" to={`/appointments/branches/${encodeURIComponent(branch.id)}/edit`}>Modificar</Link>
+              </td>
             </tr>
           ))}
         </tbody>

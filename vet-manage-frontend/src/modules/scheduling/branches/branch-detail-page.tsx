@@ -24,7 +24,6 @@ export function BranchDetailPage() {
       .finally(() => {
         if (active) setLoading(false);
       });
-
     return () => {
       active = false;
     };
@@ -47,6 +46,7 @@ export function BranchDetailPage() {
           <span className="eyebrow">Agenda · Sucursales</span>
           <h2>Ficha de sucursal</h2>
         </div>
+        <Link className="button button--primary" to={`/appointments/branches/${encodeURIComponent(id)}/edit`}>Modificar</Link>
       </div>
       {loading ? (
         <div className="catalog-card"><div className="empty-state" role="status">Cargando sucursal…</div></div>
