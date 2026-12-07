@@ -1,6 +1,6 @@
-import { getJson, postJson, putJson, deleteJson } from '../../../infrastructure/api/http-client';
+import { getJson, postJson, putJson, deleteJson, patchJson } from '../../../infrastructure/api/http-client';
 import type { AppointmentDraft, RegisteredAppointment } from '../appointments/types';
-import type { AvailableResources, ConsultAvailableResourcesParams, Branch, ClinicService, GenerateSaturdayShiftsData, MyAvailability, SaturdayShift, SaveMyAvailabilityData, SubstituteSaturdayShiftData, WorkSchedule, WorkScheduleFormData, VeterinarianOption } from '../types';
+import type { AvailableResources, Branch, BranchDraft, BranchRecord, ConsultAvailableResourcesParams, ClinicService, GenerateSaturdayShiftsData, MyAvailability, SaturdayShift, SaveMyAvailabilityData, SubstituteSaturdayShiftData, WorkSchedule, WorkScheduleFormData, VeterinarianOption } from '../types';
 import type { SaturdayShiftRecord, SaturdayShiftResponse } from '../types';
 
 function mapSaturdayShift(record: SaturdayShiftResponse): SaturdayShift {
@@ -34,6 +34,15 @@ export const schedulingApi = {
   },
   listBranches() {
     return getJson<Branch[]>('/scheduling/branches');
+  },
+  listManagedBranches() {
+    return getJson<BranchRecord[]>('/scheduling/branches/management');
+  },
+  getManagedBranch(id: string) {
+    return getJson<BranchRecord>(`/scheduling/branches/management/${encodeURIComponent(id)}`);
+  },
+  updateBranch(id: string, draft: BranchDraft) {
+    return patchJson<BranchRecord, BranchDraft>(`/scheduling/branches/management/${encodeURIComponent(id)}`, draft);
   },
   listServices() {
     return getJson<ClinicService[]>('/scheduling/services');
