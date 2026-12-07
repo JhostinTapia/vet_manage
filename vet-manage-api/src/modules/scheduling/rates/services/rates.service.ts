@@ -29,10 +29,7 @@ export class RatesService {
   }
 
   async update(id: string, dto: UpdateRateDto, actorId?: string) {
-    const active = await this.rates.findMany();
-    const existing = active.find((rate) => rate.id === id);
-    if (!existing) throw ApiException.notFound('Tarifa no encontrada');
-    return this.rates.upsert(existing.servicioId, existing.sucursalId, dto.importe, actorId);
+    return this.rates.changeAmount(id, dto.importe, actorId);
   }
 
   async deactivateService(id: string) {

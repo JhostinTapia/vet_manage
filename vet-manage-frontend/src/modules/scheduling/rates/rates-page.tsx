@@ -32,6 +32,8 @@ export function RatesPage() {
   const [branchId, setBranchId] = useState('');
   const [serviceId, setServiceId] = useState('');
   const [amount, setAmount] = useState('');
+  const [editing, setEditing] = useState<Rate | null>(null);
+  const [saving, setSaving] = useState(false);
   const amountInput = useRef<HTMLInputElement>(null);
   const [amountError, setAmountError] = useState('');
   const [globalError, setGlobalError] = useState('');
@@ -69,20 +71,11 @@ export function RatesPage() {
       return null;
     }
     const normalized = raw.trim().replace(',', '.');
-    if (!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized)) {
-      setAmountError(INVALID_RATE_MESSAGE);
-      return null;
-    }
-    const decimalPart = normalized.includes('.') ? normalized.split('.')[1] : '';
-    if (decimalPart.length > 2) {
+    if (!/^\d{1,10}(\.\d{1,2})?$/.test(normalized) || Number(normalized) <= 0) {
       setAmountError(INVALID_RATE_MESSAGE);
       return null;
     }
     const value = Number(normalized);
-    if (!Number.isFinite(value) || value <= 0) {
-      setAmountError(INVALID_RATE_MESSAGE);
-      return null;
-    }
     return value;
   }
 
@@ -102,22 +95,21 @@ export function RatesPage() {
     }
     const value = parseAmount(amount);
     if (value === null) return;
-    const active = rates.find((rate) => rate.servicioId === serviceId
-      && rate.sucursalId === branchId
-      && rate.estado);
+    setSaving(true);
     try {
-      const saved = active
-        ? await ratesApi.update(active.id, value)
+      const saved = editing
+        ? await ratesApi.update(editing.id, value)
         : await ratesApi.save({ servicioId: serviceId, sucursalId: branchId, importe: value });
-      setRates((current) => active
-        ? current.map((rate) => rate.id === active.id ? { ...rate, estado: false } : rate).concat(saved)
-        : [...current, saved]);
+      setRates((current) => current.filter((rate) => rate.id !== saved.id).concat(saved));
+      setEditing(null);
       setAmount('');
       setMessage('Tarifa guardada correctamente');
     } catch (cause) {
       const globalError = globalErrorMessage(cause, 'No se pudo guardar la tarifa');
       setGlobalError(globalError);
       setOperationError(globalError ? '' : operationErrorMessage(cause, 'No se pudo guardar la tarifa'));
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -181,13 +173,14 @@ export function RatesPage() {
       {globalError && <p className="form-error" role="alert">{globalError}</p>}
       {message && <p className="form-success" role="status">{message}</p>}
       <form className="rates-form" onSubmit={handleSubmit} noValidate>
+        {editing && <p>Importe vigente USD {Number(editing.importe).toFixed(2)} <button type="button" disabled={saving} onClick={() => { setEditing(null); setAmount(''); }}>Cancelar</button></p>}
         <label className="field"><span>Sucursal</span>
-          <select value={branchId} onChange={(event) => setBranchId(event.target.value)}>
+          <select disabled={Boolean(editing) || saving} value={branchId} onChange={(event) => setBranchId(event.target.value)}>
             {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.nombre}</option>)}
           </select>
         </label>
         <label className="field"><span>Servicio</span>
-          <select value={serviceId} onChange={(event) => setServiceId(event.target.value)}>
+          <select disabled={Boolean(editing) || saving} value={serviceId} onChange={(event) => setServiceId(event.target.value)}>
             {services.map((service) => <option key={service.id} value={service.id}>{service.nombre}</option>)}
           </select>
         </label>
@@ -195,9 +188,7 @@ export function RatesPage() {
           <input
             ref={amountInput}
             aria-label="Tarifa USD"
-            type="number"
-            min="0"
-            step="0.01"
+            type="text" inputMode="decimal" disabled={saving}
             value={amount}
             onChange={(event) => {
               setAmount(event.target.value);
@@ -212,7 +203,7 @@ export function RatesPage() {
         <button
           type="submit"
           className="button button--primary mt-4"
-          disabled={!branchId || !serviceId}
+          disabled={saving}
         >
           Guardar
         </button>
@@ -235,6 +226,14 @@ export function RatesPage() {
                           }`}>{isActive ? 'Activa' : 'Inactiva'}</span></td>
                   {canManage && (
                     <td>
+                      {rate && <button type="button" className="button button--small" disabled={saving} onClick={() => {
+                        setEditing(rate);
+                        setBranchId(branch.id);
+                        setServiceId(service.id);
+                        setAmount('');
+                        setAmountError('');
+                        amountInput.current?.focus();
+                      }}>Cambiar importe</button>}
                       <button
                         type="button"
                         aria-label={service.estado ? 'Inactivar servicio' : 'Activar servicio'}

@@ -1,6 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../infrastructure/database/prisma/prisma.service.js';
 
+import { ApiException } from '../../../../common/errors/api-exception.js';
+import type { Prisma } from '../../../../generated/prisma/client.js';
+
+async function lockRate(tx: Prisma.TransactionClient, id: string) {
+  await tx.$queryRaw`SELECT id FROM tarifas WHERE id = ${id}::uuid FOR UPDATE`;
+  const rate = await tx.tarifa.findUnique({ where: { id }, select: rateSelect });
+  if (!rate) throw ApiException.notFound('Tarifa no encontrada');
+  return rate;
+}
+
 const rateSelect = {
   id: true,
   servicioId: true,
@@ -46,6 +56,21 @@ export class RateRepository {
     return this.prisma.tarifa.findFirst({
       where: { servicioId, sucursalId, estado: true },
       select: rateSelect,
+    });
+  }
+
+  changeAmount(id: string, importe: number, realizadoPorId?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const rate = await lockRate(tx, id);
+      if (!rate.estado) throw ApiException.badRequest('Reactive la tarifa antes de cambiar su importe');
+      if (rate.importe.equals(importe)) throw ApiException.badRequest('El nuevo importe es igual al vigente');
+      const fechaHora = new Date(Math.max(Date.now(), rate.fechaVigencia.getTime() + 1));
+      return tx.tarifa.update({
+        where: { id }, select: rateSelect,
+        data: { importe, fechaVigencia: fechaHora, historial: { create: {
+          tipo: 'CAMBIO_IMPORTE', importeAnterior: rate.importe, importeNuevo: importe, fechaHora, realizadoPorId,
+        } } },
+      });
     });
   }
 

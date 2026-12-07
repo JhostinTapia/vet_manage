@@ -80,7 +80,7 @@ async function submitAmount(value?: string) {
   renderPage();
   const user = userEvent.setup();
   await screen.findByRole('option', { name: 'Consulta general' });
-  const input = await screen.findByRole('spinbutton', { name: 'Tarifa USD' });
+  const input = await screen.findByRole('textbox', { name: 'Tarifa USD' });
   if (value !== undefined) await user.type(input, value);
   await user.click(screen.getByRole('button', { name: 'Guardar' }));
   return input;
@@ -104,8 +104,7 @@ describe('RatesPage', () => {
     expect(field).not.toBeNull();
     expect(within(field as HTMLElement).getByRole('alert')).toHaveTextContent(INVALID_RATE_MESSAGE);
     expect(input).toHaveAttribute('aria-invalid', 'true');
-    expect(input).toHaveAttribute('min', '0');
-    expect(input).toHaveAttribute('step', '0.01');
+    expect(input).toHaveAttribute('inputmode', 'decimal');
   });
 
   it('CP-025-05 muestra debajo del campo el mensaje exacto para tarifa negativa', async () => {
@@ -116,14 +115,14 @@ describe('RatesPage', () => {
 
   it('CP-025-06 usa un campo numérico para impedir texto libre', async () => {
     renderPage();
-    const input = await screen.findByRole('spinbutton', { name: 'Tarifa USD' });
-    expect(input).toHaveAttribute('type', 'number');
+    const input = await screen.findByRole('textbox', { name: 'Tarifa USD' });
+    expect(input).toHaveAttribute('type', 'text');
   });
 
   it('CP-025-06 valida texto inválido mediante la validación del formulario', async () => {
     renderPage();
     await screen.findByRole('option', { name: 'Consulta general' });
-    const input = await screen.findByRole('spinbutton', { name: 'Tarifa USD' });
+    const input = await screen.findByRole('textbox', { name: 'Tarifa USD' });
     fireEvent.change(input, { target: { value: '' } });
     Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: true } });
     await userEvent.setup().click(screen.getByRole('button', { name: 'Guardar' }));
@@ -149,7 +148,7 @@ describe('RatesPage', () => {
     renderPage();
 
     await screen.findByRole('option', { name: 'Consulta general' });
-    await user.type(await screen.findByRole('spinbutton', { name: 'Tarifa USD' }), '20.00');
+    await user.type(await screen.findByRole('textbox', { name: 'Tarifa USD' }), '20.00');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(ratesApi.save).toHaveBeenCalledWith({
@@ -166,11 +165,12 @@ describe('RatesPage', () => {
   it('CP-025-02 crea una tarifa vigente nueva sin reemplazar el historial local', async () => {
     const user = userEvent.setup();
     vi.mocked(ratesApi.list).mockResolvedValue([makeRate('rate-20', 20)]);
-    vi.mocked(ratesApi.update).mockResolvedValue(makeRate('rate-25', 25));
+    vi.mocked(ratesApi.update).mockResolvedValue(makeRate('rate-20', 25));
     renderPage();
 
     await screen.findByRole('option', { name: 'Consulta general' });
-    await user.type(await screen.findByRole('spinbutton', { name: 'Tarifa USD' }), '25.00');
+    await user.click(screen.getByRole('button', { name: 'Cambiar importe' }));
+    await user.type(await screen.findByRole('textbox', { name: 'Tarifa USD' }), '25,00');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(ratesApi.update).toHaveBeenCalledWith('rate-20', 25);
@@ -245,7 +245,7 @@ describe('RatesPage', () => {
     renderPage();
 
     await user.selectOptions(await screen.findByLabelText('Servicio'), 'service-vacunacion');
-    await user.type(await screen.findByRole('spinbutton', { name: 'Tarifa USD' }), '20.00');
+    await user.type(await screen.findByRole('textbox', { name: 'Tarifa USD' }), '20.00');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(ratesApi.save).toHaveBeenCalledWith({
@@ -311,7 +311,8 @@ describe('RatesPage', () => {
     renderPage();
 
     await screen.findByRole('option', { name: 'Consulta general' });
-    await user.type(await screen.findByRole('spinbutton', { name: 'Tarifa USD' }), '25.00');
+    await user.click(screen.getByRole('button', { name: 'Cambiar importe' }));
+    await user.type(await screen.findByRole('textbox', { name: 'Tarifa USD' }), '25,00');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(await screen.findByText(FORBIDDEN_RATE_MESSAGE)).toBeInTheDocument();
@@ -331,7 +332,7 @@ describe('RatesPage', () => {
     });
 
     await screen.findByRole('option', { name: 'Consulta general' });
-    await user.type(await screen.findByRole('spinbutton', { name: 'Tarifa USD' }), '30.00');
+    await user.type(await screen.findByRole('textbox', { name: 'Tarifa USD' }), '30.00');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(FORBIDDEN_RATE_MESSAGE);

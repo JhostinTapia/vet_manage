@@ -12,6 +12,13 @@ async function errorsFor(importe: unknown) {
 }
 
 describe('CreateRateDto', () => {
+  it.each([0.01, 18.50, 9999999999.99])('acepta %s', async value => {
+    expect(await errorsFor(value)).toEqual([]);
+  });
+  it.each([10000000000, 0.000001, 1.001, '18.50'])('rechaza %s', async value => {
+    expect(await errorsFor(value)).toHaveLength(1);
+  });
+
   it('CP-025-04 rechaza importe cero', async () => {
     const errors = await errorsFor(0);
     expect(errors[0].constraints).toHaveProperty('validRateAmount', INVALID_RATE_MESSAGE);

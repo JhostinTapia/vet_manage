@@ -9,6 +9,7 @@ function build() {
     findMany: vi.fn(),
     findActive: vi.fn(),
     upsert: vi.fn(),
+    changeAmount: vi.fn(),
     deactivateService: vi.fn(),
     activateService: vi.fn(),
   };
@@ -80,17 +81,17 @@ describe('RatesService', () => {
     ctx.repository.findMany.mockResolvedValue([
       { ...previousRate, servicioId: 's1', sucursalId: 'b1', servicio: { estado: true } },
     ]);
-    ctx.repository.upsert.mockResolvedValue({ id: 'r2', importe: 25, estado: true });
+    ctx.repository.changeAmount.mockResolvedValue({ id: 'r1', importe: 25, estado: true });
 
     ctx.repository.findService.mockResolvedValue({ id: 's1', nombre: 'Consulta general', estado: true });
     ctx.repository.findActive.mockResolvedValueOnce(previousRate);
     const previousQuote = await ctx.service.getReservationQuote('s1', 'b1');
 
     await expect(ctx.service.update('r1', { importe: 25 }))
-      .resolves.toMatchObject({ id: 'r2', importe: 25 });
-    expect(ctx.repository.upsert).toHaveBeenCalledWith('s1', 'b1', 25, undefined);
+      .resolves.toMatchObject({ id: 'r1', importe: 25 });
+    expect(ctx.repository.changeAmount).toHaveBeenCalledWith('r1', 25, undefined);
 
-    ctx.repository.findActive.mockResolvedValueOnce({ id: 'r2', importe: 25, estado: true });
+    ctx.repository.findActive.mockResolvedValueOnce({ id: 'r1', importe: 25, estado: true });
     await expect(ctx.service.getReservationQuote('s1', 'b1'))
       .resolves.toEqual({ servicioId: 's1', sucursalId: 'b1', importeReserva: 25 });
     expect(previousQuote.importeReserva).toBe(20);
@@ -106,11 +107,11 @@ describe('RatesService', () => {
         servicio: { estado: false },
       },
     ]);
-    ctx.repository.upsert.mockResolvedValue({ id: 'r2', importe: 25 });
+    ctx.repository.changeAmount.mockResolvedValue({ id: 'r1', importe: 25 });
 
     await expect(ctx.service.update('r1', { importe: 25 }))
-      .resolves.toEqual({ id: 'r2', importe: 25 });
-    expect(ctx.repository.upsert).toHaveBeenCalledWith('s1', 'b1', 25, undefined);
+      .resolves.toEqual({ id: 'r1', importe: 25 });
+    expect(ctx.repository.changeAmount).toHaveBeenCalledWith('r1', 25, undefined);
   });
 
   it('CP-025-03 rechaza reserva si el servicio está inactivo', async () => {
