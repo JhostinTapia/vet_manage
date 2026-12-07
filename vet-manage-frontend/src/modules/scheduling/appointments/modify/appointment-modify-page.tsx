@@ -144,6 +144,7 @@ export function AppointmentModifyPage() {
           <SummaryItem label="Servicio" value={detail.servicio ?? '—'} />
           <SummaryItem label="Horario actual" value={`${formatDate(detail.fecha)} · ${detail.horaInicio}–${detail.horaFin}`} />
           <SummaryItem label="Duración" value={`${detail.duracionMin} minutos`} />
+          {detail.modificable && <SummaryItem label="Saldo pendiente" value={formatCurrency(detail.saldoPendiente)} />}
           <SummaryItem label="Reserva" value={`${formatCurrency(detail.importeReserva)}${detail.tienePagoAprobado ? ' · pago aprobado' : ''}`} />
           <SummaryItem
             label="Estado"

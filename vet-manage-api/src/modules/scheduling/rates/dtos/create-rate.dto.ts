@@ -22,6 +22,6 @@ export class CreateRateDto {
   @IsUUID('all', { message: 'Seleccione la sucursal' })
   sucursalId!: string;
 
-  @ValidateBy(validRateAmount)
+  @ValidateBy(validRateAmount, { message: INVALID_RATE_MESSAGE })
   importe!: number;
 }

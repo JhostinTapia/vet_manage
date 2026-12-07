@@ -139,7 +139,11 @@ describe('RatesPage', () => {
   });
 
   it('CP-025-08 muestra debajo del campo el mensaje exacto para tarifa vacía', async () => {
-    const input = await submitAmount();
+    vi.mocked(ratesApi.list).mockResolvedValue([makeRate('r', 20)]);
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar importe' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    const input = screen.getByLabelText('Tarifa USD');
     expect(within(input.closest('label') as HTMLElement).getByRole('alert'))
       .toHaveTextContent(REQUIRED_RATE_MESSAGE);
   });
