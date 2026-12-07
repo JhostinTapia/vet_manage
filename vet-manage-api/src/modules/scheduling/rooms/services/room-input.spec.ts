@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROOM_MESSAGES as M, validateRoomInput } from './room-input.js';
+import { ROOM_MESSAGES as M, validateBranchId, validateRoomInput } from './room-input.js';
 
 const SUCURSAL = '11111111-1111-4111-8111-111111111111';
 const valid = { sucursalId: SUCURSAL, nombre: 'Consultorio 3' };
@@ -33,5 +33,19 @@ describe('validateRoomInput', () => {
 
   it('devuelve el error de cada campo vacío a la vez', () => {
     expect(validateRoomInput({}).errors).toEqual({ sucursalId: M.branchRequired, nombre: M.nameRequired });
+  });
+});
+
+describe('validateBranchId', () => {
+  it('acepta un UUID y quita espacios', () => {
+    expect(validateBranchId(`  ${SUCURSAL} `)).toEqual({ valid: true, value: SUCURSAL });
+  });
+
+  it('pide la sucursal cuando está vacía', () => {
+    expect(validateBranchId('')).toEqual({ valid: false, error: M.branchRequired });
+  });
+
+  it('rechaza un identificador que no es UUID', () => {
+    expect(validateBranchId('loja')).toEqual({ valid: false, error: M.branchInvalid });
   });
 });

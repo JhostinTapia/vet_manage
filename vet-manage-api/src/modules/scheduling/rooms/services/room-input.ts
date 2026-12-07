@@ -35,13 +35,25 @@ const text = (value: unknown) => (typeof value === 'string' ? value.trim().repla
 // Identificador UUID tal como lo genera Prisma; evita enviar a la base un id mal formado.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export type BranchIdValidation =
+  | { valid: true; value: string }
+  | { valid: false; error: string };
+
+export function validateBranchId(value: unknown): BranchIdValidation {
+  const sucursalId = text(value);
+  if (!sucursalId) return { valid: false, error: ROOM_MESSAGES.branchRequired };
+  if (!UUID.test(sucursalId)) return { valid: false, error: ROOM_MESSAGES.branchInvalid };
+  return { valid: true, value: sucursalId };
+}
+
 export function validateRoomInput(input: RoomInput): RoomValidation {
   const errors: Partial<Record<RoomField, string>> = {};
-  const sucursalId = text(input.sucursalId);
+  const branch = validateBranchId(input.sucursalId);
   const nombre = text(input.nombre);
 
-  if (!sucursalId) errors.sucursalId = ROOM_MESSAGES.branchRequired;
-  else if (!UUID.test(sucursalId)) errors.sucursalId = ROOM_MESSAGES.branchInvalid;
+  let sucursalId = '';
+  if (branch.valid) sucursalId = branch.value;
+  else errors.sucursalId = branch.error;
 
   if (!nombre) errors.nombre = ROOM_MESSAGES.nameRequired;
   else if (nombre.length > ROOM_NAME_MAX) errors.nombre = ROOM_MESSAGES.nameTooLong;

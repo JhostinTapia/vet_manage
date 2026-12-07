@@ -52,4 +52,21 @@ export class RoomRepository {
       select: ROOM_SELECT,
     });
   }
+
+  // Sucursales que se pueden elegir para consultar sus consultorios; incluye las inactivas.
+  listBranches() {
+    return this.prisma.sucursal.findMany({
+      orderBy: { nombre: 'asc' },
+      select: { id: true, nombre: true, estado: true },
+    });
+  }
+
+  // Consultorios de una sucursal, activos e inactivos, en orden alfabético.
+  listByBranch(sucursalId: string): Promise<RoomRecord[]> {
+    return this.prisma.sala.findMany({
+      where: { sucursalId, tipo: 'CONSULTORIO' },
+      orderBy: { nombre: 'asc' },
+      select: ROOM_SELECT,
+    });
+  }
 }

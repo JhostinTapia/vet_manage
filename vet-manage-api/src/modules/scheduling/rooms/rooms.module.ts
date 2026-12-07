@@ -3,12 +3,13 @@ import { PrismaModule } from '../../../infrastructure/database/prisma/prisma.mod
 import { IdentityModule } from '../../identity/identity.module.js';
 import { RoomRepository } from './repositories/room.repository.js';
 import { RoomsController } from './routes/rooms.controller.js';
+import { ListRoomsService } from './services/list-rooms.service.js';
 import { RegisterRoomService } from './services/register-room.service.js';
 
 // Consultorios y salas de cada sucursal
 @Module({
   imports: [PrismaModule, IdentityModule],
   controllers: [RoomsController],
-  providers: [RoomRepository, RegisterRoomService],
+  providers: [RoomRepository, ListRoomsService, RegisterRoomService],
 })
 export class RoomsModule {}

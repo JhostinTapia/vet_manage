@@ -31,6 +31,12 @@ export type RoomRecord = {
 
 export type RoomDraft = Pick<RoomRecord, 'sucursalId' | 'nombre'>;
 
+export type RoomBranch = {
+  id: string;
+  nombre: string;
+  estado: boolean;
+};
+
 export type ClinicService = {
   id: string;
   nombre: string;
