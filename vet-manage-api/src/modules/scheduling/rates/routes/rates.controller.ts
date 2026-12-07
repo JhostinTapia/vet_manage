@@ -37,6 +37,12 @@ export class RatesController {
     return success(await this.rates.update(id, dto, request.user?.id), 'Tarifa actualizada correctamente');
   }
 
+  @Get(':id/history')
+  @RequirePermissions('rates:manage')
+  async history(@Param('id', ParseUUIDPipe) id: string) {
+    return success(await this.rates.history(id), 'Historial de tarifa');
+  }
+
   @Patch(':id/status')
   @RequirePermissions('rates:manage')
   async setStatus(@Param('id', ParseUUIDPipe) id: string, @Body('estado', new ParseBoolPipe()) estado: boolean, @Req() request: AuthenticatedRequest) {

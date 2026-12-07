@@ -75,6 +75,23 @@ export class RateRepository {
     });
   }
 
+  async history(id: string) {
+    const rate = await this.prisma.tarifa.findUnique({ where: { id }, select: {
+      estado: true, historial: {
+        orderBy: [{ fechaHora: 'desc' }, { id: 'desc' }],
+        select: { id: true, tipo: true, importeAnterior: true, importeNuevo: true, fechaHora: true,
+          realizadoPor: { select: { person: { select: { firstName: true, lastName: true } } } },
+        },
+      },
+    } });
+    if (!rate) throw ApiException.notFound('Tarifa no encontrada');
+    return rate.historial.map(({ realizadoPor, ...event }, index, events) => ({
+      ...event, hasta: events[index - 1]?.fechaHora ?? null,
+      vigente: index === 0 && rate.estado,
+      responsable: realizadoPor ? `${realizadoPor.person.firstName} ${realizadoPor.person.lastName}` : null,
+    }));
+  }
+
   setStatus(id: string, estado: boolean, realizadoPorId: string) {
     return this.prisma.$transaction(async tx => {
       const rate = await lockRate(tx, id);

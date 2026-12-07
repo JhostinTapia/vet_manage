@@ -22,6 +22,29 @@ function operationErrorMessage(cause: unknown, fallback: string) {
   return cause instanceof Error ? cause.message : fallback;
 }
 
+function RateHistory({ rate, close }: { rate: Rate; close: () => void }) {
+  const [items, setItems] = useState<Awaited<ReturnType<typeof ratesApi.history>> | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let current = true;
+    ratesApi.history(rate.id).then(rows => { if (current) setItems(rows); })
+      .catch((cause: unknown) => { if (current) setError(operationErrorMessage(cause, 'No se pudo cargar el historial')); });
+    return () => { current = false; };
+  }, [rate.id]);
+  const labels = { REGISTRO: 'Registro', CAMBIO_IMPORTE: 'Cambio de importe', INACTIVACION: 'Inactivación', REACTIVACION: 'Reactivación' };
+  const date = (value: string) => new Date(value).toLocaleString('es-EC', { timeZone: 'America/Guayaquil' });
+  const money = (value: string | null) => value === null ? '—' : 'USD ' + Number(value).toFixed(2);
+  return <section aria-label="Historial de tarifa">
+    <h3>Historial · {rate.servicio.nombre} · {rate.sucursal.nombre}</h3>
+    <button type="button" onClick={close}>Cerrar historial</button>
+    {error ? <p role="alert">{error}</p> : !items ? <p role="status">Cargando historial…</p> : !items.length ? <p>Sin movimientos registrados</p> :
+      <ol>{items.map(item => <li key={item.id}><strong>{labels[item.tipo]}</strong> · {date(item.fechaHora)}
+        {' · '}{item.hasta ? 'Hasta ' + date(item.hasta) : item.vigente ? 'Vigente' : 'Inactiva'}
+        {' · Anterior '}{money(item.importeAnterior)}{' · Nuevo '}{money(item.importeNuevo)}
+        {' · '}{item.responsable ?? 'Responsable no registrado'}</li>)}</ol>}
+  </section>;
+}
+
 export function RatesPage() {
   const { hasPermission } = useAuth();
   const canRead = hasPermission('rates:read');
@@ -29,6 +52,7 @@ export function RatesPage() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [services, setServices] = useState<RateService[]>([]);
   const [rates, setRates] = useState<Rate[]>([]);
+  const [historyRate, setHistoryRate] = useState<Rate | null>(null);
   const [loading, setLoading] = useState(true);
   const [filterBranch, setFilterBranch] = useState('');
   const [search, setSearch] = useState('');
@@ -229,6 +253,7 @@ export function RatesPage() {
                         setAmountError('');
                         amountInput.current?.focus();
                       }}>Cambiar importe</button>}
+                      {rate && <button type="button" className="button button--small" onClick={() => setHistoryRate(rate)}>Ver historial</button>}
                       {rate && <button className="button button--small" type="button" disabled={Boolean(updatingServiceId)} onClick={() => void toggleRate(rate)}>
                         {rate.estado ? 'Inactivar tarifa' : 'Reactivar tarifa'}
                       </button>}
@@ -240,6 +265,7 @@ export function RatesPage() {
           </tbody>
         </table>
       </div>
+      {historyRate && canManage && <RateHistory key={historyRate.id} rate={historyRate} close={() => setHistoryRate(null)} />}
       {!canManage && operationError && <p className="field-error" role="alert">{operationError}</p>}
     </section>
   );

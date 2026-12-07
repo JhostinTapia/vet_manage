@@ -32,6 +32,10 @@ export class RatesService {
     return this.rates.changeAmount(id, dto.importe, actorId);
   }
 
+  history(id: string) {
+    return this.rates.history(id);
+  }
+
   setStatus(id: string, estado: boolean, actor: string) {
     return this.rates.setStatus(id, estado, actor);
   }

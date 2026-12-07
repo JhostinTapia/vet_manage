@@ -26,6 +26,7 @@ vi.mock('./rates-api', () => ({
     list: vi.fn(),
     save: vi.fn(),
     update: vi.fn(),
+    history: vi.fn(),
     setStatus: vi.fn(),
     deactivateService: vi.fn(),
     activateService: vi.fn(),
@@ -177,6 +178,15 @@ describe('RatesPage', () => {
     expect(ratesApi.update).toHaveBeenCalledWith('rate-20', 25);
     expect(await screen.findByRole('cell', { name: 'USD 25.00' })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'Activa' })).toBeInTheDocument();
+  });
+
+  it('abre el historial de la fila y conserva los responsables desconocidos', async () => {
+    vi.mocked(ratesApi.list).mockResolvedValue([makeRate('r', 20)]);
+    vi.mocked(ratesApi.history).mockResolvedValue([{ id: 'h', tipo: 'REGISTRO', importeAnterior: null, importeNuevo: '20', fechaHora: '2026-12-01T14:00:00Z', hasta: null, vigente: true, responsable: null }]);
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver historial' }));
+    expect(await screen.findByRole('listitem')).toHaveTextContent('Responsable no registrado');
+    expect(ratesApi.history).toHaveBeenCalledWith('r');
   });
 
   it.each([true, false])('cambia el estado por ID, activa=%s', async estado => {
