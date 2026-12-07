@@ -1,0 +1,15 @@
+.branches-page .page-heading .button { flex-shrink: 0; white-space: nowrap; }
+.branches-page .catalog-card__heading { display: flex; justify-content: space-between; padding: 22px 24px; border-bottom: 1px solid #eef1f4; }
+.branches-page .catalog-card__heading h3 { margin: 0 0 4px; color: #26323d; font-size: 15px; }
+.branches-page .catalog-card__heading p { margin: 0; color: #99a4b0; font-size: 11px; }
+.branches-table th:first-child, .branches-table td:first-child { padding-left: 24px; }
+.branches-table th:last-child, .branches-table td:last-child { padding-right: 24px; }
+.branch-status { display: inline-flex; padding: 4px 10px; border-radius: 999px; color: #1f7a53; background: #e8f7f0; font-size: 11px; font-weight: 700; }
+.branches-error { margin: 18px 24px; padding: 12px 14px; border: 1px solid #fecdca; border-radius: 8px; color: #b42318; background: #fef3f2; font-size: 13px; }
+.branches-page .form-grid { grid-template-columns: 1fr; }
+.branches-page .field input[aria-invalid="true"] { border-color: #de7c82; }
+
+@media (max-width: 560px) {
+  .branches-page .catalog-card__heading { padding: 18px 16px; }
+  .branches-page .branches-error { margin: 16px; }
+}
