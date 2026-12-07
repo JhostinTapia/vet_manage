@@ -12,6 +12,15 @@ export type Branch = {
   salas: Room[];
 };
 
+export type BranchRecord = {
+  id: string;
+  nombre: string;
+  direccion: string;
+  estado: boolean;
+};
+
+export type BranchDraft = Pick<BranchRecord, 'nombre' | 'direccion'>;
+
 export type ClinicService = {
   id: string;
   nombre: string;

@@ -4,12 +4,13 @@ import { IdentityModule } from '../../identity/identity.module.js';
 import { BranchRepository } from './repositories/branch.repository.js';
 import { BranchesController } from './routes/branches.controller.js';
 import { ListBranchesService } from './services/list-branches.service.js';
+import { RegisterBranchService } from './services/register-branch.service.js';
 
 // Sucursales, salas y servicios: catálogos de consulta que usan todas las secciones de la agenda.
 @Module({
   imports: [PrismaModule, IdentityModule],
   controllers: [BranchesController],
-  providers: [BranchRepository, ListBranchesService],
+  providers: [BranchRepository, ListBranchesService, RegisterBranchService],
   exports: [BranchRepository],
 })
 export class BranchesModule {}
