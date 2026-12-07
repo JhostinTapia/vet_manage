@@ -13,4 +13,3 @@ export function rateError(cause: unknown, fallback: string) {
 export function rateMoney(value: Rate['importe'] | null) {
   return value === null ? '—' : `USD ${Number(value).toFixed(2)}`;
 }
-

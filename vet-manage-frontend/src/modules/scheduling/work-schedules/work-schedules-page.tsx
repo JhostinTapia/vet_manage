@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { CatalogPagination } from '../../../common/components/catalog-pagination';
 import { useAuth } from '../../auth/auth-context';
 import { useToast } from '../../../common/components/toast-context';
 import { ApiError } from '../../../infrastructure/api/http-client';
@@ -48,6 +49,8 @@ export function WorkSchedulesPage() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [veterinarians, setVeterinarians] = useState<VeterinarianOption[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Filters
   const [filterSucursalId, setFilterSucursalId] = useState('');
@@ -169,6 +172,10 @@ export function WorkSchedulesPage() {
     }
   }, [confirm, loadSchedules, showToast]);
 
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(schedules.length / pageSize)));
+  const firstRow = (currentPage - 1) * pageSize;
+  const visibleSchedules = schedules.slice(firstRow, firstRow + pageSize);
+
   return (
     <section className="inventory-page work-schedules-page">
       <div className="page-heading">
@@ -195,7 +202,10 @@ export function WorkSchedulesPage() {
               <span>Sucursal</span>
               <select
                 value={filterSucursalId}
-                onChange={(e) => setFilterSucursalId(e.target.value)}
+                onChange={(e) => {
+                  setFilterSucursalId(e.target.value);
+                  setPage(1);
+                }}
                 aria-label="Filtrar por sucursal"
               >
                 <option value="">Todas las sucursales</option>
@@ -208,7 +218,10 @@ export function WorkSchedulesPage() {
               <span>Veterinario</span>
               <select
                 value={filterVeterinarioId}
-                onChange={(e) => setFilterVeterinarioId(e.target.value)}
+                onChange={(e) => {
+                  setFilterVeterinarioId(e.target.value);
+                  setPage(1);
+                }}
                 aria-label="Filtrar por veterinario"
               >
                 <option value="">Todos los veterinarios</option>
@@ -230,37 +243,50 @@ export function WorkSchedulesPage() {
             {canManage && <button type="button" className="button button--primary" onClick={openCreateModal}>Nuevo horario</button>}
           </div>
         ) : (
-          <div className="product-table-wrap">
-            <table className="product-table work-schedules-table" aria-label="Horarios base de atención">
-              <thead>
-                <tr>
-                  <th>Veterinario</th>
-                  <th>Día</th>
-                  <th>Sucursal</th>
-                  <th>Hora inicio</th>
-                  <th>Hora fin</th>
-                  {canManage && <th className="work-schedules-actions-heading">Acciones</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {schedules.map((s) => (
-                  <tr key={s.id}>
-                    <td><strong>{s.veterinarioNombre}</strong></td>
-                    <td><span className="day-pill">{DIA_LABELS[s.diaSemana]}</span></td>
-                    <td>{s.sucursalNombre}</td>
-                    <td><span className="time-cell">{s.horaInicio}</span></td>
-                    <td><span className="time-cell">{s.horaFin}</span></td>
-                    {canManage && (
-                      <td className="work-schedules-actions">
-                        <button type="button" className="button button--secondary button--small" onClick={() => openEditModal(s)}>Editar</button>
-                        <button type="button" className="button work-schedules-delete button--small" onClick={() => handleDelete(s.id)}>Eliminar</button>
-                      </td>
-                    )}
+          <>
+            <div className="product-table-wrap">
+              <table className="product-table work-schedules-table" aria-label="Horarios base de atención">
+                <thead>
+                  <tr>
+                    <th>Veterinario</th>
+                    <th>Día</th>
+                    <th>Sucursal</th>
+                    <th>Hora inicio</th>
+                    <th>Hora fin</th>
+                    {canManage && <th className="work-schedules-actions-heading">Acciones</th>}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {visibleSchedules.map((s) => (
+                    <tr key={s.id}>
+                      <td><strong>{s.veterinarioNombre}</strong></td>
+                      <td><span className="day-pill">{DIA_LABELS[s.diaSemana]}</span></td>
+                      <td>{s.sucursalNombre}</td>
+                      <td><span className="time-cell">{s.horaInicio}</span></td>
+                      <td><span className="time-cell">{s.horaFin}</span></td>
+                      {canManage && (
+                        <td className="work-schedules-actions">
+                          <button type="button" className="button button--secondary button--small" onClick={() => openEditModal(s)}>Editar</button>
+                          <button type="button" className="button work-schedules-delete button--small" onClick={() => handleDelete(s.id)}>Eliminar</button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <CatalogPagination
+              label="Paginación de horarios base"
+              page={currentPage}
+              pageSize={pageSize}
+              total={schedules.length}
+              onPageChange={setPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+            />
+          </>
         )}
       </div>
 
