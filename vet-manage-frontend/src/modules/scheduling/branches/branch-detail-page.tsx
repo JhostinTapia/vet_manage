@@ -7,13 +7,12 @@ import './branches.css';
 export function BranchDetailPage() {
   const { id } = useParams();
   const [branch, setBranch] = useState<BranchRecord | null>(null);
-  const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     if (!id) return;
-
     schedulingApi.getManagedBranch(id)
       .then((item) => {
         if (active) setBranch(item);

@@ -1,8 +1,9 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { success } from '../../../../common/errors/api-response.js';
 import { RequirePermissions } from '../../../identity/decorators/require-permissions.decorator.js';
-import { ModifyBranchDto } from '../dtos/modify-branch.dto.js';
+import { ChangeBranchStatusService } from '../services/change-branch-status.service.js';
 import { ConsultBranchesService } from '../services/consult-branches.service.js';
+import { ModifyBranchDto } from '../dtos/modify-branch.dto.js';
 import { RegisterBranchDto } from '../dtos/register-branch.dto.js';
 import { ListBranchesService } from '../services/list-branches.service.js';
 import { ModifyBranchService } from '../services/modify-branch.service.js';
@@ -15,6 +16,7 @@ export class BranchesController {
     private readonly consultBranchesService: ConsultBranchesService,
     private readonly registerBranchService: RegisterBranchService,
     private readonly modifyBranchService: ModifyBranchService,
+    private readonly statusService: ChangeBranchStatusService,
   ) {}
 
   // Sucursales activas con sus salas activas (consultorios y quirófanos).
@@ -43,6 +45,12 @@ export class BranchesController {
     @Body() input: ModifyBranchDto,
   ) {
     return success(await this.modifyBranchService.modify(id, input), 'Sucursal modificada correctamente');
+  }
+
+  @Patch('branches/management/:id/deactivate')
+  @RequirePermissions('branches:manage')
+  async deactivateBranch(@Param('id', ParseUUIDPipe) id: string) {
+    return success(await this.statusService.deactivate(id), 'Sucursal dada de baja correctamente');
   }
 
   @Get('services')

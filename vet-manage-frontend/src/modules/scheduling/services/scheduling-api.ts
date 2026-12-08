@@ -41,6 +41,9 @@ export const schedulingApi = {
   getManagedBranch(id: string) {
     return getJson<BranchRecord>(`/scheduling/branches/management/${encodeURIComponent(id)}`);
   },
+  deactivateBranch(id: string) {
+    return patchJson<BranchRecord, Record<string, never>>(`/scheduling/branches/management/${encodeURIComponent(id)}/deactivate`, {});
+  },
   updateBranch(id: string, draft: BranchDraft) {
     return patchJson<BranchRecord, BranchDraft>(`/scheduling/branches/management/${encodeURIComponent(id)}`, draft);
   },

@@ -37,6 +37,13 @@ export class BranchRepository {
     });
   }
 
+  deactivate(id: string) {
+    return this.prisma.sucursal.updateMany({
+      where: { id, estado: true },
+      data: { estado: false },
+    });
+  }
+
   updateManagedBranch(id: string, data: { nombre: string; direccion: string }) {
     return this.prisma.sucursal.update({
       where: { id },
