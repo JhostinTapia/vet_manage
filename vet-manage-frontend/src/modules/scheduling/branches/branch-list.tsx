@@ -21,6 +21,7 @@ export function BranchList({ branches, pendingId, onDeactivate }: Props) {
               </span></td>
               <td className="branch-actions">
                 <Link className="button button--secondary button--small" to={`/appointments/branches/${encodeURIComponent(branch.id)}`}>Ver ficha</Link>
+                <Link className="button button--ghost button--small" to={`/appointments/branches/${encodeURIComponent(branch.id)}/edit`}>Modificar</Link>
                 {branch.estado && (
                   <button
                     className="button button--danger button--small"

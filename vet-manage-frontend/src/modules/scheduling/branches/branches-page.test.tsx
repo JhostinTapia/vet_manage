@@ -26,10 +26,24 @@ function renderPage() {
   );
 }
 
-describe('BranchesPage deactivation', () => {
+describe('BranchesPage', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('E1 confirma la baja, conserva la sucursal en listado y la muestra inactiva', async () => {
+  it('muestra sucursales activas e inactivas', async () => {
+    vi.mocked(schedulingApi.listManagedBranches).mockResolvedValue([
+      { id: 'b-1', nombre: 'Sucursal Centro', direccion: 'Centro', estado: true },
+      { id: 'b-2', nombre: 'Sucursal Norte', direccion: 'Norte', estado: false },
+    ]);
+
+    renderPage();
+
+    expect(await screen.findByText('Sucursal Centro')).toBeInTheDocument();
+    expect(screen.getByText('Sucursal Norte')).toBeInTheDocument();
+    expect(screen.getByText('Activa')).toBeInTheDocument();
+    expect(screen.getByText('Inactiva')).toBeInTheDocument();
+  });
+
+  it('confirma la baja, conserva la sucursal en listado y la muestra inactiva', async () => {
     vi.mocked(confirm).mockResolvedValue(true);
     vi.mocked(schedulingApi.listManagedBranches)
       .mockResolvedValueOnce([{ id: 'b-1', nombre: 'Sucursal Centro', direccion: 'Loja', estado: true }])
@@ -52,7 +66,7 @@ describe('BranchesPage deactivation', () => {
     expect(screen.queryByRole('button', { name: 'Dar de baja' })).not.toBeInTheDocument();
   });
 
-  it('E2 cancelar la confirmación no cambia la disponibilidad', async () => {
+  it('cancelar la confirmación no cambia la disponibilidad', async () => {
     vi.mocked(confirm).mockResolvedValue(false);
     vi.mocked(schedulingApi.listManagedBranches).mockResolvedValue([
       { id: 'b-1', nombre: 'Sucursal Centro', direccion: 'Loja', estado: true },

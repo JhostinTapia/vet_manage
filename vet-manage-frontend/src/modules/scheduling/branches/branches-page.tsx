@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useToast } from '../../../common/components/toast-context';
 import { schedulingApi } from '../services/scheduling-api';
 import type { BranchRecord } from '../types';
@@ -59,10 +60,17 @@ export function BranchesPage() {
         <div>
           <span className="eyebrow">Agenda · Sucursales</span>
           <h2>Sucursales</h2>
-          <p>Las sucursales inactivas no están disponibles para agendar.</p>
+          <p>Consulta todas las sucursales; las inactivas no están disponibles para agendar.</p>
         </div>
+        <Link className="button button--primary" to="/appointments/branches/new">Registrar sucursal</Link>
       </div>
       <div className="catalog-card">
+        <div className="catalog-card__heading">
+          <div>
+            <h3>Sucursales registradas</h3>
+            <p>Se muestran sucursales activas e inactivas.</p>
+          </div>
+        </div>
         {loading ? (
           <div className="empty-state" role="status">Cargando sucursales…</div>
         ) : problem ? (

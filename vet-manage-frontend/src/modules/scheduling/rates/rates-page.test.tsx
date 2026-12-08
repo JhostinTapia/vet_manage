@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastContext } from '../../../common/components/toast-context';
@@ -11,8 +11,8 @@ import {
   FORBIDDEN_RATE_MESSAGE,
   INVALID_RATE_MESSAGE,
   REQUIRED_RATE_MESSAGE,
-  RatesPage,
-} from './rates-page';
+} from './rate-display';
+import { RatesPage } from './rates-page';
 
 vi.mock('../services/scheduling-api', () => ({
   schedulingApi: {
@@ -26,6 +26,8 @@ vi.mock('./rates-api', () => ({
     list: vi.fn(),
     save: vi.fn(),
     update: vi.fn(),
+    history: vi.fn(),
+    setStatus: vi.fn(),
     deactivateService: vi.fn(),
     activateService: vi.fn(),
   },
@@ -76,12 +78,18 @@ function renderPage(
   );
 }
 
-async function submitAmount(value?: string) {
+async function openRegistration(user = userEvent.setup()) {
+  await screen.findByRole('cell', { name: 'Consulta general' });
+  await user.click(screen.getByRole('button', { name: 'Registrar tarifa' }));
+  return screen.getByRole('dialog', { name: 'Registrar tarifa' });
+}
+
+async function submitAmount(value: string) {
   renderPage();
   const user = userEvent.setup();
-  await screen.findByRole('option', { name: 'Consulta general' });
-  const input = await screen.findByRole('spinbutton', { name: 'Tarifa USD' });
-  if (value !== undefined) await user.type(input, value);
+  await openRegistration(user);
+  const input = await screen.findByRole('textbox', { name: 'Tarifa USD' });
+  await user.type(input, value);
   await user.click(screen.getByRole('button', { name: 'Guardar' }));
   return input;
 }
@@ -89,6 +97,8 @@ async function submitAmount(value?: string) {
 describe('RatesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    HTMLDialogElement.prototype.showModal ??= function () { this.setAttribute('open', ''); };
+    HTMLDialogElement.prototype.close ??= function () { this.removeAttribute('open'); };
     vi.mocked(schedulingApi.listBranches).mockResolvedValue([
       { id: 'branch-loja', nombre: 'Loja', salas: [] },
     ]);
@@ -104,8 +114,7 @@ describe('RatesPage', () => {
     expect(field).not.toBeNull();
     expect(within(field as HTMLElement).getByRole('alert')).toHaveTextContent(INVALID_RATE_MESSAGE);
     expect(input).toHaveAttribute('aria-invalid', 'true');
-    expect(input).toHaveAttribute('min', '0');
-    expect(input).toHaveAttribute('step', '0.01');
+    expect(input).toHaveAttribute('inputmode', 'decimal');
   });
 
   it('CP-025-05 muestra debajo del campo el mensaje exacto para tarifa negativa', async () => {
@@ -114,19 +123,15 @@ describe('RatesPage', () => {
       .toHaveTextContent(INVALID_RATE_MESSAGE);
   });
 
-  it('CP-025-06 usa un campo numérico para impedir texto libre', async () => {
+  it('CP-025-06 conserva la entrada original para validar el importe', async () => {
     renderPage();
-    const input = await screen.findByRole('spinbutton', { name: 'Tarifa USD' });
-    expect(input).toHaveAttribute('type', 'number');
+    await openRegistration();
+    const input = await screen.findByRole('textbox', { name: 'Tarifa USD' });
+    expect(input).toHaveAttribute('type', 'text');
   });
 
   it('CP-025-06 valida texto inválido mediante la validación del formulario', async () => {
-    renderPage();
-    await screen.findByRole('option', { name: 'Consulta general' });
-    const input = await screen.findByRole('spinbutton', { name: 'Tarifa USD' });
-    fireEvent.change(input, { target: { value: '' } });
-    Object.defineProperty(input, 'validity', { configurable: true, value: { badInput: true } });
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Guardar' }));
+    const input = await submitAmount('abc');
     expect(within(input.closest('label') as HTMLElement).getByRole('alert'))
       .toHaveTextContent(INVALID_RATE_MESSAGE);
   });
@@ -138,7 +143,11 @@ describe('RatesPage', () => {
   });
 
   it('CP-025-08 muestra debajo del campo el mensaje exacto para tarifa vacía', async () => {
-    const input = await submitAmount();
+    vi.mocked(ratesApi.list).mockResolvedValue([makeRate('r', 20)]);
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar importe' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    const input = screen.getByLabelText(/Nuevo importe/);
     expect(within(input.closest('label') as HTMLElement).getByRole('alert'))
       .toHaveTextContent(REQUIRED_RATE_MESSAGE);
   });
@@ -148,8 +157,10 @@ describe('RatesPage', () => {
     vi.mocked(ratesApi.save).mockResolvedValue(makeRate('rate-20', 20));
     renderPage();
 
-    await screen.findByRole('option', { name: 'Consulta general' });
-    await user.type(await screen.findByRole('spinbutton', { name: 'Tarifa USD' }), '20.00');
+    const dialog = await openRegistration(user);
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Sucursal' }), 'branch-loja');
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Servicio' }), 'service-consulta');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Tarifa USD' }), '20.00');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(ratesApi.save).toHaveBeenCalledWith({
@@ -166,11 +177,14 @@ describe('RatesPage', () => {
   it('CP-025-02 crea una tarifa vigente nueva sin reemplazar el historial local', async () => {
     const user = userEvent.setup();
     vi.mocked(ratesApi.list).mockResolvedValue([makeRate('rate-20', 20)]);
-    vi.mocked(ratesApi.update).mockResolvedValue(makeRate('rate-25', 25));
+    vi.mocked(ratesApi.update).mockResolvedValue(makeRate('rate-20', 25));
     renderPage();
 
-    await screen.findByRole('option', { name: 'Consulta general' });
-    await user.type(await screen.findByRole('spinbutton', { name: 'Tarifa USD' }), '25.00');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Editar importe' }));
+    const dialog = screen.getByRole('dialog', { name: 'Cambiar importe' });
+    expect(dialog).toHaveAccessibleDescription('Consulta general · Loja');
+    await user.type(within(dialog).getByRole('textbox', { name: /Nuevo importe/ }), '25,00');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(ratesApi.update).toHaveBeenCalledWith('rate-20', 25);
@@ -178,57 +192,23 @@ describe('RatesPage', () => {
     expect(screen.getByRole('cell', { name: 'Activa' })).toBeInTheDocument();
   });
 
-  it('CP-025-03 mantiene el servicio y sus citas/tarifas visibles al inactivarlo', async () => {
-    const user = userEvent.setup();
-    vi.mocked(ratesApi.list).mockResolvedValue([makeRate('rate-20', 20)]);
-    vi.mocked(ratesApi.deactivateService).mockResolvedValue({
-      id: 'service-consulta',
-      nombre: 'Consulta general',
-      estado: false,
-    });
+  it('abre el historial de la fila y conserva los responsables desconocidos', async () => {
+    vi.mocked(ratesApi.list).mockResolvedValue([makeRate('r', 20)]);
+    vi.mocked(ratesApi.history).mockResolvedValue([{ id: 'h', tipo: 'REGISTRO', importeAnterior: null, importeNuevo: '20', fechaHora: '2026-12-01T14:00:00Z', hasta: null, vigente: true, responsable: null }]);
     renderPage();
-
-    const serviceOption = await screen.findByRole('option', { name: 'Consulta general' });
-    await user.click(await screen.findByRole('button', { name: 'Inactivar servicio' }));
-
-    expect(ratesApi.deactivateService).toHaveBeenCalledWith('service-consulta');
-    expect(await screen.findByRole('cell', { name: 'USD 20.00' })).toBeInTheDocument();
-    expect(screen.getByRole('cell', { name: 'Inactiva' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Activar servicio' })).toBeInTheDocument();
-    expect(serviceOption).toBeInTheDocument();
-    expect(serviceOption).not.toBeDisabled();
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver historial' }));
+    const dialog = screen.getByRole('dialog', { name: 'Historial de tarifa' });
+    expect(await within(dialog).findByRole('listitem')).toHaveTextContent('Responsable no registrado');
+    expect(ratesApi.history).toHaveBeenCalledWith('r');
   });
 
-  it('CP-025-03 reactiva un servicio y lo conserva disponible en el selector', async () => {
-    const user = userEvent.setup();
-    vi.mocked(ratesApi.listServices).mockResolvedValue([
-      { id: 'service-consulta', nombre: 'Consulta general', duracionMaximaMin: 30, estado: true },
-      { id: 'service-vacunacion', nombre: 'Vacunación', duracionMaximaMin: 30, estado: false },
-    ]);
-    vi.mocked(ratesApi.activateService).mockResolvedValue({
-      id: 'service-vacunacion',
-      nombre: 'Vacunación',
-      estado: true,
-    });
-    vi.mocked(ratesApi.list).mockResolvedValue([
-      {
-        ...makeRate('rate-vacunacion', 18),
-        servicioId: 'service-vacunacion',
-        servicio: { id: 'service-vacunacion', nombre: 'Vacunación', estado: false },
-      },
-    ]);
+  it.each([true, false])('cambia el estado por ID, activa=%s', async estado => {
+    vi.mocked(ratesApi.list).mockResolvedValue([makeRate('r', 110, estado)]);
+    vi.mocked(ratesApi.setStatus).mockResolvedValue(makeRate('r', 110, !estado));
     renderPage();
-
-    const inactiveOption = await screen.findByRole('option', { name: 'Vacunación' });
-    expect(inactiveOption).not.toBeDisabled();
-    const serviceRow = screen.getByRole('row', { name: /Vacunación/ });
-    await user.click(within(serviceRow).getByRole('button', { name: 'Activar servicio' }));
-
-    expect(ratesApi.activateService).toHaveBeenCalledWith('service-vacunacion');
-    const updatedRow = screen.getByRole('row', { name: /Vacunación/ });
-    expect(within(updatedRow).getByRole('button', { name: 'Inactivar servicio' })).toBeInTheDocument();
-    expect(within(updatedRow).getByRole('cell', { name: 'Activa' })).toBeInTheDocument();
-    expect(inactiveOption).not.toBeDisabled();
+    await userEvent.click(await screen.findByRole('button', { name: estado ? 'Inactivar tarifa' : 'Reactivar tarifa' }));
+    expect(ratesApi.setStatus).toHaveBeenCalledWith('r', !estado);
+    expect(await screen.findByRole('cell', { name: !estado ? 'Activa' : 'Inactiva' })).toBeInTheDocument();
   });
 
   it('permite seleccionar un servicio inactivo y asignarle tarifa sin cambiar su estado', async () => {
@@ -244,8 +224,10 @@ describe('RatesPage', () => {
     });
     renderPage();
 
-    await user.selectOptions(await screen.findByLabelText('Servicio'), 'service-vacunacion');
-    await user.type(await screen.findByRole('spinbutton', { name: 'Tarifa USD' }), '20.00');
+    const dialog = await openRegistration(user);
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Sucursal' }), 'branch-loja');
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Servicio' }), 'service-vacunacion');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Tarifa USD' }), '20.00');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(ratesApi.save).toHaveBeenCalledWith({
@@ -254,7 +236,7 @@ describe('RatesPage', () => {
       importe: 20,
     });
     const row = screen.getByRole('row', { name: /Vacunación/ });
-    expect(within(row).getByRole('cell', { name: 'Inactiva' })).toBeInTheDocument();
+    expect(within(row).getByRole('cell', { name: 'Activa' })).toBeInTheDocument();
     expect(within(row).getByRole('cell', { name: 'USD 20.00' })).toBeInTheDocument();
   });
 
@@ -297,7 +279,7 @@ describe('RatesPage', () => {
     });
 
     expect(await screen.findByText('Tarifas')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Guardar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Acciones' })).not.toBeInTheDocument();
     expect(ratesApi.update).not.toHaveBeenCalled();
     expect(ratesApi.deactivateService).not.toHaveBeenCalled();
@@ -310,16 +292,19 @@ describe('RatesPage', () => {
     vi.mocked(ratesApi.update).mockRejectedValue(new ApiError('Forbidden', 403));
     renderPage();
 
-    await screen.findByRole('option', { name: 'Consulta general' });
-    await user.type(await screen.findByRole('spinbutton', { name: 'Tarifa USD' }), '25.00');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Editar importe' }));
+    const dialog = screen.getByRole('dialog', { name: 'Cambiar importe' });
+    expect(dialog).toHaveAccessibleDescription('Consulta general · Loja');
+    await user.type(within(dialog).getByRole('textbox', { name: /Nuevo importe/ }), '25,00');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(await screen.findByText(FORBIDDEN_RATE_MESSAGE)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByRole('cell', { name: 'USD 20.00' })).toBeInTheDocument();
   });
 
   it('CP-025-09 bloquea el intento de una recepcionista y conserva el catálogo', async () => {
-    const user = userEvent.setup();
     vi.mocked(ratesApi.list).mockResolvedValue([makeRate('rate-20', 20)]);
     renderPage(true, false, {
       id: 'receptionist',
@@ -330,14 +315,34 @@ describe('RatesPage', () => {
       permissions: ['rates:read'],
     });
 
-    await screen.findByRole('option', { name: 'Consulta general' });
-    await user.type(await screen.findByRole('spinbutton', { name: 'Tarifa USD' }), '30.00');
-    await user.click(screen.getByRole('button', { name: 'Guardar' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(FORBIDDEN_RATE_MESSAGE);
-    expect(screen.getByRole('cell', { name: 'USD 20.00' })).toBeInTheDocument();
+    expect(await screen.findByRole('cell', { name: 'USD 20.00' })).toBeInTheDocument();
     expect(ratesApi.save).not.toHaveBeenCalled();
     expect(ratesApi.update).not.toHaveBeenCalled();
+  });
+
+  it('pagina el catálogo y vuelve a la primera página al buscar o cambiar el tamaño', async () => {
+    const user = userEvent.setup();
+    vi.mocked(ratesApi.listServices).mockResolvedValue(
+      Array.from({ length: 12 }, (_, index) => ({
+        id: `service-${index}`,
+        nombre: `Atención ${index + 1}`,
+        duracionMaximaMin: 30,
+        estado: true,
+      })),
+    );
+    renderPage();
+
+    expect(await screen.findByText('1–10 de 12 resultados')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    expect(screen.getByText('11–12 de 12 resultados')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
+    expect(screen.queryByRole('cell', { name: 'Atención 1' })).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filas por página' }), '20');
+    expect(screen.getByText('1–12 de 12 resultados')).toBeInTheDocument();
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar servicio' }), 'atencion 12');
+    expect(screen.getByText('1 de 1 resultado')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Atención 12' })).toBeInTheDocument();
   });
 
   it('CP-025-09 muestra acceso denegado sin rates:read', () => {

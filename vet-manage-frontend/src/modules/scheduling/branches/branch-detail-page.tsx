@@ -29,14 +29,23 @@ export function BranchDetailPage() {
   }, [id]);
 
   if (!id) {
-    return <section className="inventory-page branches-page"><div className="branches-error" role="alert">La sucursal no existe</div></section>;
+    return (
+      <section className="inventory-page branches-page">
+        <Link className="back-link" to="/appointments/branches">← Volver a sucursales</Link>
+        <div className="branches-error" role="alert">La sucursal no existe</div>
+      </section>
+    );
   }
 
   return (
     <section className="inventory-page branches-page">
       <Link className="back-link" to="/appointments/branches">← Volver a sucursales</Link>
       <div className="page-heading">
-        <div><span className="eyebrow">Agenda · Sucursales</span><h2>Ficha de sucursal</h2></div>
+        <div>
+          <span className="eyebrow">Agenda · Sucursales</span>
+          <h2>Ficha de sucursal</h2>
+        </div>
+        <Link className="button button--primary" to={`/appointments/branches/${encodeURIComponent(id)}/edit`}>Modificar</Link>
       </div>
       {loading ? (
         <div className="catalog-card"><div className="empty-state" role="status">Cargando sucursal…</div></div>
@@ -47,7 +56,9 @@ export function BranchDetailPage() {
           <dl>
             <div><dt>Nombre</dt><dd>{branch.nombre}</dd></div>
             <div><dt>Dirección</dt><dd>{branch.direccion}</dd></div>
-            <div><dt>Estado</dt><dd>{branch.estado ? 'Activa' : 'Inactiva'}</dd></div>
+            <div><dt>Estado</dt><dd><span className={`branch-status ${branch.estado ? 'branch-status--active' : 'branch-status--inactive'}`}>
+              {branch.estado ? 'Activa' : 'Inactiva'}
+            </span></dd></div>
           </dl>
         </div>
       ) : null}
