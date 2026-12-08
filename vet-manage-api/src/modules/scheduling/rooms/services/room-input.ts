@@ -14,6 +14,7 @@ export const ROOM_MESSAGES = {
   roomRequired: 'El consultorio es obligatorio',
   roomInvalid: 'El consultorio seleccionado no es válido',
   roomNotFound: 'El consultorio no existe',
+  alreadyInactive: 'El consultorio ya está inactivo',
   invalid: 'Revise los datos del consultorio',
 } as const;
 

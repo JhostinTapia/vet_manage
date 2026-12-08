@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useToast } from '../../../common/components/toast-context';
 import { useAuth } from '../../auth/auth-context';
 import type { RoomBranch, RoomRecord } from '../types';
 import { ROOMS_PATH } from './paths';
@@ -9,6 +10,7 @@ import './rooms.css';
 // Consultorios y salas de cada sucursal
 export function RoomsPage() {
   const { hasPermission } = useAuth();
+  const { confirm, showToast } = useToast();
   const canManage = hasPermission('rooms:manage');
 
   const [branches, setBranches] = useState<RoomBranch[]>([]);
@@ -18,6 +20,7 @@ export function RoomsPage() {
   const [loadingRooms, setLoadingRooms] = useState(false);
   const [branchesError, setBranchesError] = useState('');
   const [roomsError, setRoomsError] = useState('');
+  const [deactivatingId, setDeactivatingId] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -55,6 +58,27 @@ export function RoomsPage() {
       active = false;
     };
   }, [selectedBranchId]);
+
+  // La baja se confirma antes de ejecutarse; al cancelar, el consultorio permanece activo.
+  async function deactivateRoom(room: RoomRecord) {
+    const accepted = await confirm(
+      `¿Dar de baja "${room.nombre}"? Dejará de estar disponible para nuevas citas; las citas ya registradas conservarán su asignación.`,
+      'Sí, dar de baja',
+      'danger',
+    );
+    if (!accepted) return;
+
+    setDeactivatingId(room.id);
+    try {
+      const updated = await roomsApi.deactivate(room.id);
+      setRooms((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      showToast('Consultorio dado de baja correctamente', 'success');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'No se pudo dar de baja el consultorio.', 'error');
+    } finally {
+      setDeactivatingId('');
+    }
+  }
 
   // Los estados de carga se actualizan al elegir la sucursal, no dentro del efecto.
   function selectBranch(sucursalId: string) {
@@ -139,6 +163,16 @@ export function RoomsPage() {
                     {canManage && (
                       <td className="rooms-actions">
                         <Link to={`${ROOMS_PATH}/${room.id}/edit`} aria-label={`Editar ${room.nombre}`}>Editar</Link>
+                        {room.estado && (
+                          <button
+                            className="rooms-actions__danger"
+                            type="button"
+                            disabled={deactivatingId === room.id}
+                            onClick={() => void deactivateRoom(room)}
+                          >
+                            {deactivatingId === room.id ? 'Dando de baja…' : 'Dar de baja'}
+                          </button>
+                        )}
                       </td>
                     )}
                   </tr>

@@ -66,6 +66,15 @@ export class RoomRepository {
     });
   }
 
+  // Cambia el estado solo si aún no está en ese valor; devuelve cuántos registros cambió.
+  async setStatus(id: string, estado: boolean): Promise<number> {
+    const result = await this.prisma.sala.updateMany({
+      where: { id, estado: !estado },
+      data: { estado },
+    });
+    return result.count;
+  }
+
   // Renombra el consultorio conservando su id, por lo que las citas mantienen el vínculo.
   updateName(id: string, nombre: string, db: Db): Promise<RoomRecord> {
     return db.sala.update({

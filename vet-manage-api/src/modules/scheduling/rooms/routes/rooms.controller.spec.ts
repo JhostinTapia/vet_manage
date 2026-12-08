@@ -6,7 +6,7 @@ import { PERMISSIONS_METADATA } from '../../../identity/decorators/require-permi
 import { PermissionsGuard } from '../../../identity/guards/permissions.guard.js';
 import { RoomsController } from './rooms.controller.js';
 
-type Method = 'register' | 'list' | 'listBranches' | 'detail' | 'update';
+type Method = 'register' | 'list' | 'listBranches' | 'detail' | 'update' | 'deactivate';
 
 // Ejecuta el guard real sobre un método con los permisos de un rol del catálogo.
 function canRunAs(method: Method, roleName: string) {
@@ -26,9 +26,10 @@ function permissionsOf(method: Method) {
 }
 
 describe('RoomsController', () => {
-  it('registrar y modificar un consultorio exige rooms:manage', () => {
+  it('registrar, modificar y dar de baja un consultorio exige rooms:manage', () => {
     expect(permissionsOf('register')).toEqual(['rooms:manage']);
     expect(permissionsOf('update')).toEqual(['rooms:manage']);
+    expect(permissionsOf('deactivate')).toEqual(['rooms:manage']);
   });
 
   it('consultar consultorios, sucursales y detalle exige rooms:read', () => {
@@ -38,14 +39,14 @@ describe('RoomsController', () => {
   });
 
   it('el administrador y el gerente pueden gestionar y consultar consultorios', async () => {
-    for (const method of ['register', 'list', 'listBranches', 'detail', 'update'] as const) {
+    for (const method of ['register', 'list', 'listBranches', 'detail', 'update', 'deactivate'] as const) {
       await expect(canRunAs(method, 'administrator')).resolves.toBe(true);
       await expect(canRunAs(method, 'manager')).resolves.toBe(true);
     }
   });
 
-  it('Intentar modificar sin permiso: la recepcionista recibe 403', async () => {
-    const error = await canRunAs('update', 'receptionist').catch((caught: unknown) => caught);
+  it('Intentar dar de baja sin permiso: la recepcionista recibe 403', async () => {
+    const error = await canRunAs('deactivate', 'receptionist').catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(ApiException);
     expect((error as ApiException).statusCode).toBe(403);
     expect((error as ApiException).message).toBe('No tiene permisos para realizar esta acción');
@@ -53,7 +54,7 @@ describe('RoomsController', () => {
 
   it('responde 201 con el mensaje de éxito al registrar', async () => {
     const register = vi.fn(async () => ({ id: 'room-1' }));
-    const controller = new RoomsController({ register } as never, {} as never, {} as never);
+    const controller = new RoomsController({ register } as never, {} as never, {} as never, {} as never);
     const input = { sucursalId: '11111111-1111-4111-8111-111111111111', nombre: 'Consultorio 3' };
 
     await expect(controller.register(input)).resolves.toMatchObject({
@@ -65,7 +66,7 @@ describe('RoomsController', () => {
 
   it('consulta los consultorios de la sucursal indicada y responde con el mensaje de éxito', async () => {
     const list = vi.fn(async () => [{ id: 'room-1' }]);
-    const controller = new RoomsController({} as never, { list } as never, {} as never);
+    const controller = new RoomsController({} as never, { list } as never, {} as never, {} as never);
 
     await expect(controller.list('sucursal-1')).resolves.toMatchObject({
       message: 'Consultorios de la sucursal',
@@ -76,7 +77,7 @@ describe('RoomsController', () => {
 
   it('devuelve las sucursales del selector', async () => {
     const listBranches = vi.fn(async () => [{ id: 'b-1', nombre: 'Loja', estado: true }]);
-    const controller = new RoomsController({} as never, { listBranches } as never, {} as never);
+    const controller = new RoomsController({} as never, { listBranches } as never, {} as never, {} as never);
 
     await expect(controller.listBranches()).resolves.toMatchObject({
       message: 'Sucursales para consultar consultorios',
@@ -86,7 +87,7 @@ describe('RoomsController', () => {
 
   it('devuelve el detalle de un consultorio', async () => {
     const getById = vi.fn(async () => ({ id: 'room-1' }));
-    const controller = new RoomsController({} as never, { getById } as never, {} as never);
+    const controller = new RoomsController({} as never, { getById } as never, {} as never, {} as never);
 
     await expect(controller.detail('room-1')).resolves.toMatchObject({
       message: 'Consultorio de la sucursal',
@@ -97,12 +98,23 @@ describe('RoomsController', () => {
 
   it('responde con el mensaje de éxito al modificar el nombre', async () => {
     const update = vi.fn(async () => ({ id: 'room-1', nombre: 'Consultorio General' }));
-    const controller = new RoomsController({} as never, {} as never, { update } as never);
+    const controller = new RoomsController({} as never, {} as never, { update } as never, {} as never);
 
     await expect(controller.update('room-1', { nombre: 'Consultorio General' })).resolves.toMatchObject({
       message: 'Consultorio actualizado correctamente',
       data: { id: 'room-1', nombre: 'Consultorio General' },
     });
     expect(update).toHaveBeenCalledWith('room-1', { nombre: 'Consultorio General' });
+  });
+
+  it('responde con el mensaje de éxito al dar de baja', async () => {
+    const deactivate = vi.fn(async () => ({ id: 'room-1', estado: false }));
+    const controller = new RoomsController({} as never, {} as never, {} as never, { deactivate } as never);
+
+    await expect(controller.deactivate('room-1')).resolves.toMatchObject({
+      message: 'Consultorio dado de baja correctamente',
+      data: { id: 'room-1', estado: false },
+    });
+    expect(deactivate).toHaveBeenCalledWith('room-1');
   });
 });

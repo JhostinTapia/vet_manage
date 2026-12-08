@@ -3,6 +3,7 @@ import { success } from '../../../../common/errors/api-response.js';
 import { RequirePermissions } from '../../../identity/decorators/require-permissions.decorator.js';
 import { RegisterRoomDto } from '../dtos/register-room.dto.js';
 import { UpdateRoomDto } from '../dtos/update-room.dto.js';
+import { DeactivateRoomService } from '../services/deactivate-room.service.js';
 import { ListRoomsService } from '../services/list-rooms.service.js';
 import { RegisterRoomService } from '../services/register-room.service.js';
 import { UpdateRoomService } from '../services/update-room.service.js';
@@ -13,6 +14,7 @@ export class RoomsController {
     private readonly registerRoomService: RegisterRoomService,
     private readonly listRoomsService: ListRoomsService,
     private readonly updateRoomService: UpdateRoomService,
+    private readonly deactivateRoomService: DeactivateRoomService,
   ) {}
 
   // Sucursales para el selector del listado de consultorios.
@@ -55,6 +57,16 @@ export class RoomsController {
     return success(
       await this.updateRoomService.update(id, input),
       'Consultorio actualizado correctamente',
+    );
+  }
+
+  // Dar de baja un consultorio: deja de ofrecerse para nuevas citas y conserva las existentes.
+  @Patch(':id/deactivate')
+  @RequirePermissions('rooms:manage')
+  async deactivate(@Param('id') id: string) {
+    return success(
+      await this.deactivateRoomService.deactivate(id),
+      'Consultorio dado de baja correctamente',
     );
   }
 }

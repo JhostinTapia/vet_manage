@@ -26,4 +26,8 @@ export const roomsApi = {
   update(id: string, draft: RoomNameDraft) {
     return patchJson<RoomRecord, RoomNameDraft>(`/scheduling/rooms/${id}`, draft);
   },
+  // Da de baja el consultorio sin eliminarlo, para conservar las citas registradas.
+  deactivate(id: string) {
+    return patchJson<RoomRecord, Record<string, never>>(`/scheduling/rooms/${id}/deactivate`, {});
+  },
 };
