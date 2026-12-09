@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RateRepository } from './rate.repository.js';
 
-function build() {
+function build(current: { id: string; importe: number; estado: boolean } | null = null) {
   const transaction = {
     tarifa: {
-      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      findUnique: vi.fn().mockResolvedValue(current),
       create: vi.fn().mockResolvedValue({ id: 'rate-1', importe: 20, estado: true }),
+      update: vi.fn().mockResolvedValue({ id: 'rate-1', importe: 25, estado: true }),
     },
   };
   const prisma = {
@@ -22,20 +23,16 @@ function build() {
 }
 
 describe('RateRepository', () => {
-  it('persiste la tarifa y desactiva la anterior en una transacción de Prisma', async () => {
-    const ctx = build();
-
-    await expect(ctx.repository.upsert('service-1', 'branch-1', 20))
-      .resolves.toMatchObject({ id: 'rate-1', importe: 20 });
-
-    expect(ctx.prisma.$transaction).toHaveBeenCalledOnce();
-    expect(ctx.transaction.tarifa.updateMany).toHaveBeenCalledWith({
-      where: { servicioId: 'service-1', sucursalId: 'branch-1', estado: true },
-      data: { estado: false },
-    });
-    expect(ctx.transaction.tarifa.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: { servicioId: 'service-1', sucursalId: 'branch-1', importe: 20 },
-    }));
+  it('crea el precio y su movimiento en una única escritura', async () => {
+    const create = vi.fn().mockResolvedValue({ id: 'r' });
+    const repository = new RateRepository({ tarifa: { create } } as never);
+    await repository.create('s', 'b', 18.5, 'actor');
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ data: {
+      servicioId: 's', sucursalId: 'b', importe: 18.5,
+      historial: { create: { tipo: 'REGISTRO', importeNuevo: 18.5, realizadoPorId: 'actor' } },
+    } }));
+    create.mockRejectedValue(Object.assign(new Error(), { code: 'P2002' }));
+    await expect(repository.create('s', 'b', 30, 'actor')).rejects.toMatchObject({ statusCode: 409 });
   });
 
   it('consulta desde PostgreSQL todos los registros por defecto sin filtrar estado', async () => {

@@ -41,7 +41,7 @@ describe('CP-019 disponibilidad diaria propia', () => {
     service = new DailyAvailabilityService(new DailyAvailabilityRepository(prisma));
     suffix = randomUUID();
 
-    const branch = await prisma.sucursal.create({ data: { nombre: `Loja ${suffix}` } });
+    const branch = await prisma.sucursal.create({ data: { nombre: `Loja ${suffix}`, direccion: 'Dirección de prueba' } });
     branchId = branch.id;
     const room = await prisma.sala.create({
       data: { sucursalId: branchId, nombre: `Consultorio ${suffix}` },

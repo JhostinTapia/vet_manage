@@ -6,6 +6,7 @@ import { clientsApi } from '../../clients/services/clients-api';
 import { schedulingApi } from '../services/scheduling-api';
 import { ratesApi } from '../rates/rates-api';
 import { AppointmentRegisterPage } from './appointment-register-page';
+import { AppointmentRegisterRoute } from './appointment-register-route';
 
 vi.mock('../../clients/services/clients-api', () => ({
   clientsApi: { list: vi.fn(), pets: vi.fn() },
@@ -15,6 +16,7 @@ vi.mock('../services/scheduling-api', () => ({
     listBranches: vi.fn(),
     listServices: vi.fn(),
     listVeterinarians: vi.fn(),
+    listWorkSchedules: vi.fn(),
     registerAppointment: vi.fn(),
   },
 }));
@@ -54,6 +56,7 @@ const validAppointment = {
 };
 
 function configureValidForm() {
+  vi.mocked(schedulingApi.listWorkSchedules).mockResolvedValue([]);
   vi.mocked(schedulingApi.listBranches).mockResolvedValue([validAppointment.branch]);
   vi.mocked(schedulingApi.listServices).mockResolvedValue([validAppointment.service]);
   vi.mocked(schedulingApi.listVeterinarians).mockResolvedValue([validAppointment.veterinarian]);
@@ -107,6 +110,23 @@ describe('AppointmentRegisterPage', () => {
     vi.mocked(schedulingApi.registerAppointment).mockReset();
   });
 
+  it('CP-001-03 recibe sucursal, fecha y hora del calendario sin registrar automaticamente', async () => {
+    configureValidForm();
+    render(
+      <MemoryRouter initialEntries={['/appointments/appointments/new?sucursalId=branch-1&fecha=2030-01-02&horaInicio=09%3A00']}>
+        <AppointmentRegisterRoute />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByLabelText('Sucursal *')).toHaveValue('branch-1');
+    expect(screen.getByLabelText('Fecha *')).toHaveValue('2030-01-02');
+    expect(screen.getByLabelText('Hora de inicio *')).toHaveValue('09:00');
+    expect(screen.getByLabelText('Cliente *')).toHaveValue('');
+    expect(schedulingApi.registerAppointment).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar cita' }));
+    expect(schedulingApi.registerAppointment).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
+  });
+
   it('bloquea el registro y señala cada campo obligatorio vacío', async () => {
     const user = userEvent.setup();
     render(
@@ -158,7 +178,7 @@ describe('AppointmentRegisterPage', () => {
     });
   });
 
-  it('usa el selector de hora nativo del navegador', async () => {
+  it('ofrece horas y duraciones en períodos de 30 minutos', async () => {
     configureValidForm();
     render(
       <MemoryRouter>
@@ -166,7 +186,15 @@ describe('AppointmentRegisterPage', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByLabelText('Hora de inicio *')).toHaveProperty('type', 'time');
+    const hour = await screen.findByLabelText('Hora de inicio *');
+    expect(hour.tagName).toBe('SELECT');
+    expect(screen.getByRole('option', { name: '10:30' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: '10:15' })).not.toBeInTheDocument();
+
+    await userEvent.selectOptions(await screen.findByLabelText('Servicio *'), validAppointment.service.id);
+    expect(screen.getByRole('option', { name: '30 minutos' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: '60 minutos' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: '90 minutos' })).not.toBeInTheDocument();
   });
 
   it.each([

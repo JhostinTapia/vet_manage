@@ -27,14 +27,14 @@ describe('RatesService with PostgreSQL (HU-025, e2e)', () => {
     rates = new RatesService(new RateRepository(prisma));
 
     suffix = randomUUID();
-    const branch = await prisma.sucursal.create({ data: { nombre: `Loja HU025 ${suffix}` } });
+    const branch = await prisma.sucursal.create({ data: { nombre: `Loja HU025 ${suffix}`, direccion: 'Dirección de prueba' } });
     branchId = branch.id;
     const room = await prisma.sala.create({
       data: { sucursalId: branch.id, nombre: `Consultorio HU025 ${suffix}` },
     });
     roomId = room.id;
     const service = await prisma.servicio.create({
-      data: { nombre: `Consulta general HU025 ${suffix}`, duracionMaximaMin: 30 },
+      data: { nombre: `Consulta general HU025 ${suffix}`, descripcion: 'Servicio de prueba', duracionMaximaMin: 30 },
     });
     serviceId = service.id;
 
@@ -86,6 +86,7 @@ describe('RatesService with PostgreSQL (HU-025, e2e)', () => {
 
   afterAll(async () => {
     if (patientId) await prisma.cita.deleteMany({ where: { pacienteId: patientId } });
+    if (serviceId) await prisma.historialTarifa.deleteMany({ where: { tarifa: { servicioId: serviceId } } });
     if (serviceId) await prisma.tarifa.deleteMany({ where: { servicioId: serviceId } });
     if (patientId) await prisma.patient.deleteMany({ where: { id: patientId } });
     if (breedId) await prisma.breed.deleteMany({ where: { id: breedId } });
@@ -119,21 +120,25 @@ describe('RatesService with PostgreSQL (HU-025, e2e)', () => {
   }
 
   it('CP-025-01, CP-025-02 y CP-025-03 persiste los precios por cita, conserva el historial y rechaza el servicio inactivo', async () => {
-    const initialRate = await rates.save({
+    const create = () => rates.save({
       servicioId: serviceId!,
       sucursalId: branchId!,
       importe: 20,
-    });
+    }, veterinarianId!);
+    const results = await Promise.allSettled([create(), create()]);
+    expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.find(result => result.status === 'rejected')).toMatchObject({ reason: { statusCode: 409 } });
+    const initialRate = await prisma.tarifa.findUniqueOrThrow({ where: { servicioId_sucursalId: { servicioId: serviceId!, sucursalId: branchId! } } });
     expect(Number(initialRate.importe)).toBe(20);
 
     const firstAppointment = await createAppointment('2027-01-10');
     expect(Number(firstAppointment.importeReserva)).toBe(20);
 
-    await rates.update(initialRate.id, { importe: 25 });
+    await rates.update(initialRate.id, { importe: 25 }, veterinarianId!);
     const activeRate = await rates.getActiveRate(serviceId!, branchId!);
     expect(Number(activeRate?.importe)).toBe(25);
     expect(await prisma.tarifa.findUnique({ where: { id: initialRate.id }, select: { estado: true } }))
-      .toMatchObject({ estado: false });
+      .toMatchObject({ estado: true });
 
     const secondRate = await prisma.tarifa.findFirst({
       where: { servicioId: serviceId!, sucursalId: branchId!, estado: true },
@@ -149,6 +154,32 @@ describe('RatesService with PostgreSQL (HU-025, e2e)', () => {
     });
     expect(appointments.map((appointment) => Number(appointment.importeReserva))).toEqual([20, 25]);
 
+    const history = () => prisma.historialTarifa.findMany({ where: { tarifaId: initialRate.id }, orderBy: { fechaHora: 'asc' } });
+    const before = await history();
+    expect(before.map(item => item.realizadoPorId)).toEqual([veterinarianId, veterinarianId]);
+    await expect(rates.update(initialRate.id, { importe: 25 }, veterinarianId!)).rejects.toThrow('igual al vigente');
+    expect(await history()).toEqual(before);
+    await Promise.all([26, 27].map(importe => rates.update(initialRate.id, { importe }, veterinarianId!)));
+    const events = await history();
+    expect(events).toHaveLength(4);
+    expect(events[2].importeAnterior?.toNumber()).toBe(25);
+    expect(events[3].importeAnterior?.toString()).toBe(events[2].importeNuevo?.toString());
+
+    await Promise.all([false, false].map(state => rates.setStatus(initialRate.id, state, veterinarianId!)));
+    const inactive = await history();
+    expect(inactive.filter(item => item.tipo === 'INACTIVACION')).toHaveLength(1);
+    await expect(create()).rejects.toMatchObject({ statusCode: 409 });
+    await expect(rates.update(initialRate.id, { importe: 12 }, veterinarianId!)).rejects.toThrow('Reactive la tarifa');
+    await expect(rates.assertActiveForReservation(serviceId!, branchId!)).rejects.toThrow('en esta sucursal');
+    expect(await history()).toEqual(inactive);
+    const restored = await rates.setStatus(initialRate.id, true, veterinarianId!);
+    expect(restored.importe.toString()).toBe(events[3].importeNuevo?.toString());
+    expect(await rates.assertActiveForReservation(serviceId!, branchId!)).toMatchObject({ id: initialRate.id });
+    const periods = await rates.history(initialRate.id);
+    expect(periods[0]).toMatchObject({ tipo: 'REACTIVACION', vigente: true, hasta: null });
+    expect(periods[1]).toMatchObject({ tipo: 'INACTIVACION', vigente: false, hasta: periods[0].fechaHora });
+    expect(periods.at(-1)?.tipo).toBe('REGISTRO');
+    expect(periods.every(period => period.responsable?.startsWith('Veterinario HU025'))).toBe(true);
     await rates.deactivateService(serviceId!);
     const appointmentsAfterDeactivation = await prisma.cita.findMany({
       where: { id: { in: [firstAppointment.id, secondAppointment.id] } },

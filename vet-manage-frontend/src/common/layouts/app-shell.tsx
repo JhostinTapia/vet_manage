@@ -8,9 +8,12 @@ import { SCHEDULING_SECTIONS } from '../../modules/scheduling/navigation';
 import { NotificationsBell } from '../../modules/notifications/components/notifications-bell';
 import {
   BoxIcon,
+  BuildingIcon,
   CalendarIcon,
   ChevronDownIcon,
+  DoorIcon,
   FolderIcon,
+  HeartIcon,
   HomeIcon,
   IdCardIcon,
   PackageIcon,
@@ -43,6 +46,9 @@ const schedulingIcons: Record<string, NavItem['icon']> = {
   'my-availability': UserIcon,
   blocks: ShieldIcon,
   rates: WalletIcon,
+  'clinic-services': HeartIcon,
+  branches: BuildingIcon,
+  rooms: DoorIcon,
 };
 
 // El grupo Agenda se oculta si el usuario no tiene permiso para ninguna sección.

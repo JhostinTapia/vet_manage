@@ -12,6 +12,33 @@ export type Branch = {
   salas: Room[];
 };
 
+export type BranchRecord = {
+  id: string;
+  nombre: string;
+  direccion: string;
+  estado: boolean;
+};
+
+export type BranchDraft = Pick<BranchRecord, 'nombre' | 'direccion'>;
+
+export type RoomRecord = {
+  id: string;
+  sucursalId: string;
+  nombre: string;
+  tipo: RoomType;
+  estado: boolean;
+};
+
+export type RoomDraft = Pick<RoomRecord, 'sucursalId' | 'nombre'>;
+
+export type RoomNameDraft = Pick<RoomRecord, 'nombre'>;
+
+export type RoomBranch = {
+  id: string;
+  nombre: string;
+  estado: boolean;
+};
+
 export type ClinicService = {
   id: string;
   nombre: string;

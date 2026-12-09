@@ -1,11 +1,15 @@
 // El menú y las rutas de la agenda se generan desde esta lista; cada sección exige su permiso.
 export type SchedulingPath =
+  | 'calendar'
   | 'resources'
   | 'work-schedules'
   | 'saturday-shifts'
   | 'my-availability'
   | 'blocks'
   | 'rates'
+  | 'clinic-services'
+  | 'branches'
+  | 'rooms'
   | 'appointments';
 
 export type SchedulingSection = {
@@ -16,11 +20,12 @@ export type SchedulingSection = {
 };
 
 export const SCHEDULING_SECTIONS: SchedulingSection[] = [
+  { label: 'Calendario de citas', path: 'calendar', permission: 'calendar:read', description: 'Citas y disponibilidad por sucursal en día, semana y mes.' },
   {
     label: 'Citas',
     path: 'appointments',
     permission: 'appointments:read',
-    description: 'Consulta y cancelación de citas registradas.',
+    description: 'Consulta, modificación y cancelación de citas registradas.',
   },
   {
     label: 'Recursos disponibles',
@@ -57,5 +62,23 @@ export const SCHEDULING_SECTIONS: SchedulingSection[] = [
     path: 'rates',
     permission: 'rates:read',
     description: 'Tarifas por servicio y sucursal con historial de precios.',
+  },
+  {
+    label: 'Servicios',
+    path: 'clinic-services',
+    permission: 'services:read',
+    description: 'Servicios de atención con su descripción, estado y sucursales con tarifa.',
+  },
+  {
+    label: 'Sucursales',
+    path: 'branches',
+    permission: 'branches:manage',
+    description: 'Sedes de la clínica con su dirección y estado.',
+  },
+  {
+    label: 'Consultorios y salas',
+    path: 'rooms',
+    permission: 'rooms:read',
+    description: 'Consultorios y quirófanos de cada sucursal con su estado.',
   },
 ];

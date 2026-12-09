@@ -134,6 +134,7 @@ describe('Catálogos de permisos y roles', () => {
       for (const key of [
         'work-schedules:manage', 'saturday-shifts:manage', 'schedule-blocks:create',
         'schedule-blocks:remove', 'rates:manage', 'resources:read-availability',
+        'services:read', 'services:manage', 'branches:manage', 'rooms:read', 'rooms:manage',
       ]) expect(role.has(key), `${name}: ${key}`).toBe(true);
       expect(role.has('daily-availability:manage-own'), name).toBe(false);
     }
@@ -156,6 +157,30 @@ describe('Catálogos de permisos y roles', () => {
     expect(receptionist.has('rates:read')).toBe(true);
     expect(receptionist.has('schedule-blocks:create')).toBe(false);
     expect(receptionist.has('rates:manage')).toBe(false);
+  });
+
+  it('la Recepcionista consulta servicios, pero no gestiona servicios, sucursales ni consultorios', () => {
+    const receptionist = keysOf('receptionist');
+
+    expect(receptionist.has('services:read')).toBe(true);
+    for (const key of ['services:manage', 'branches:manage', 'rooms:read', 'rooms:manage']) {
+      expect(receptionist.has(key), key).toBe(false);
+    }
+  });
+
+  it('el Veterinario no consulta ni gestiona servicios, sucursales ni consultorios', () => {
+    const veterinarian = keysOf('veterinarian');
+
+    for (const key of ['services:read', 'services:manage', 'branches:manage', 'rooms:read', 'rooms:manage', 'rates:read']) {
+      expect(veterinarian.has(key), key).toBe(false);
+    }
+  });
+
+  it('solo la Recepcionista registra citas presenciales', () => {
+    expect(keysOf('receptionist').has('appointments:create')).toBe(true);
+    for (const name of ['administrator', 'manager', 'veterinarian', 'veterinary_technician', 'cashier']) {
+      expect(keysOf(name).has('appointments:create'), name).toBe(false);
+    }
   });
 
   it('el Bodeguero también registra entradas de lote (HU-02)', () => {
