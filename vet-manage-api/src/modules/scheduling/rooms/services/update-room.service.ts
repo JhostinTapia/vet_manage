@@ -19,6 +19,7 @@ export class UpdateRoomService {
       return await this.repository.transaction(async (db) => {
         const current = await this.repository.findById(room.value, db);
         if (!current) throw this.notFound();
+        if (!current.estado) throw this.inactive();
 
         await this.repository.lockName(current.sucursalId, name.value, db);
         const duplicated = await this.repository.findByNameInBranch(
@@ -33,8 +34,9 @@ export class UpdateRoomService {
       });
     } catch (error) {
       // El índice único (sucursal, nombre) también rechaza un nombre repetido exacto.
-      if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002') {
-        throw this.duplicated();
+      if (typeof error === 'object' && error !== null && 'code' in error) {
+        if (error.code === 'P2002') throw this.duplicated();
+        if (error.code === 'P2025') throw this.inactive();
       }
       throw error;
     }
@@ -48,7 +50,12 @@ export class UpdateRoomService {
     return new ApiException(ROOM_MESSAGES.roomNotFound, 404, [ROOM_MESSAGES.roomNotFound], 'ROOM_NOT_FOUND');
   }
 
+  private inactive() {
+    return new ApiException(ROOM_MESSAGES.editInactive, 422, [], 'ROOM_INACTIVE');
+  }
+
   private duplicated() {
-    return new ApiException(ROOM_MESSAGES.duplicated, 409, [ROOM_MESSAGES.duplicated], 'ROOM_DUPLICATED');
+    const message = ROOM_MESSAGES.renameDuplicated;
+    return new ApiException(message, 409, [message], 'ROOM_DUPLICATED');
   }
 }

@@ -16,7 +16,8 @@ export const MODIFY_APPOINTMENT_MESSAGES = {
   notFound: 'La cita no existe',
   conflict: 'La cita fue modificada. Actualice la información e intente nuevamente',
   inactiveVeterinarian: 'El veterinario no está activo',
-  roomNotInBranch: 'El consultorio no pertenece a la sucursal de la cita o no está activo',
+  roomNotInBranch: 'El consultorio no pertenece a la sucursal de la cita',
+  inactiveRoom: 'El consultorio seleccionado no está activo',
 } as const;
 
 const fullName = (person: { firstName: string; lastName: string }) =>
@@ -103,8 +104,9 @@ export class ModifyAppointmentService {
       }
 
       if (plan.roomChanged) {
-        const room = await this.repository.findActiveRoom(changes.salaId, current.sala.sucursalId, db);
+        const room = await this.repository.findRoomInBranch(changes.salaId, current.sala.sucursalId, db);
         if (!room) throw ApiException.badRequest(MODIFY_APPOINTMENT_MESSAGES.roomNotInBranch);
+        if (!room.estado) throw new ApiException(MODIFY_APPOINTMENT_MESSAGES.inactiveRoom, 422);
       }
 
       const slot = {

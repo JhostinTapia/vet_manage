@@ -28,6 +28,6 @@ export const roomsApi = {
   },
   // Da de baja el consultorio sin eliminarlo, para conservar las citas registradas.
   deactivate(id: string) {
-    return patchJson<RoomRecord, Record<string, never>>(`/scheduling/rooms/${id}/deactivate`, {});
+    return patchJson<RoomRecord, { estadoEsperado: boolean }>(`/scheduling/rooms/${id}/deactivate`, { estadoEsperado: true });
   },
 };

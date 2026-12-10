@@ -78,7 +78,7 @@ export class RoomRepository {
   // Renombra el consultorio conservando su id, por lo que las citas mantienen el vínculo.
   updateName(id: string, nombre: string, db: Db): Promise<RoomRecord> {
     return db.sala.update({
-      where: { id },
+      where: { id, estado: true },
       data: { nombre },
       select: ROOM_SELECT,
     });

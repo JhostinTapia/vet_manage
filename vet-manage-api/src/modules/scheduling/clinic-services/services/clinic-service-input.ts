@@ -15,7 +15,8 @@ export const CLINIC_SERVICE_MESSAGES = {
   duplicated: 'Ya existe un servicio con ese nombre',
   notFound: 'El servicio no existe',
   noChanges: 'No hay cambios para guardar',
-  alreadyInactive: 'El servicio ya está inactivo',
+  alreadyInactive: 'El servicio ya se encuentra inactivo',
+  concurrentStatusChange: 'El estado del servicio fue modificado por otro usuario. Actualice la vista',
   alreadyActive: 'El servicio ya está activo',
   invalid: 'Revise los datos del servicio',
 } as const;

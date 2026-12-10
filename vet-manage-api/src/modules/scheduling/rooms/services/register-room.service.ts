@@ -44,6 +44,6 @@ export class RegisterRoomService {
   }
 
   private branchInactive() {
-    return new ApiException(ROOM_MESSAGES.branchInactive, 409, [ROOM_MESSAGES.branchInactive], 'ROOM_BRANCH_INACTIVE');
+    return new ApiException(ROOM_MESSAGES.branchInactive, 422, [ROOM_MESSAGES.branchInactive], 'ROOM_BRANCH_INACTIVE');
   }
 }

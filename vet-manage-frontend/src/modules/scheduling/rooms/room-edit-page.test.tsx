@@ -69,8 +69,8 @@ describe('RoomEditPage', () => {
 
   it('Intentar asignar un nombre que ya existe: lo indica y no vuelve al listado', async () => {
     vi.mocked(roomsApi.update).mockRejectedValue(
-      new ApiError('Ya existe un consultorio con ese nombre en esa sucursal', 409, {
-        errors: ['Ya existe un consultorio con ese nombre en esa sucursal'],
+      new ApiError('El nombre ya existe en la sucursal', 409, {
+        errors: ['El nombre ya existe en la sucursal'],
       }),
     );
     renderPage();
@@ -80,7 +80,7 @@ describe('RoomEditPage', () => {
     await userEvent.type(input, 'Consultorio 2');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
-    expect(await screen.findByText('Ya existe un consultorio con ese nombre en esa sucursal')).toBeInTheDocument();
+    expect(await screen.findByText('El nombre ya existe en la sucursal')).toBeInTheDocument();
     expect(screen.getByLabelText(/nombre/i)).toHaveAttribute('aria-invalid', 'true');
     expect(showToast).not.toHaveBeenCalled();
   });

@@ -30,6 +30,7 @@ async function rejection(promise: Promise<unknown>) {
 describe('ChangeClinicServiceStatusService', () => {
   it('Inactivar un servicio con citas existentes: solo cambia el estado del servicio', async () => {
     const { statusService, repository } = build(1, service(false));
+    repository.findById.mockResolvedValueOnce(service(true));
 
     await expect(statusService.inactivate(ID)).resolves.toMatchObject({ estado: false });
     expect(repository.setStatus).toHaveBeenCalledWith(ID, false);
@@ -37,6 +38,7 @@ describe('ChangeClinicServiceStatusService', () => {
 
   it('Reactivar un servicio: vuelve a estar activo', async () => {
     const { statusService, repository } = build(1, service(true));
+    repository.findById.mockResolvedValueOnce(service(false));
 
     await expect(statusService.reactivate(ID)).resolves.toMatchObject({ estado: true });
     expect(repository.setStatus).toHaveBeenCalledWith(ID, true);
@@ -45,11 +47,28 @@ describe('ChangeClinicServiceStatusService', () => {
   it('avisa si el servicio ya estaba inactivo o activo', async () => {
     const inactive = build(0, service(false));
     const error = await rejection(inactive.statusService.inactivate(ID));
-    expect(error.statusCode).toBe(409);
+    expect(error.statusCode).toBe(422);
     expect(error.message).toBe(M.alreadyInactive);
 
     const active = build(0, service(true));
     expect((await rejection(active.statusService.reactivate(ID))).message).toBe(M.alreadyActive);
+  });
+
+  it('distingue una solicitud de baja que trae un estado desactualizado', async () => {
+    const { statusService, repository } = build(0, service(false));
+
+    const error = await rejection(statusService.inactivate(ID, true));
+    expect(error.statusCode).toBe(409);
+    expect(error.message).toBe(M.concurrentStatusChange);
+    expect(repository.setStatus).not.toHaveBeenCalled();
+  });
+
+  it('devuelve un conflicto si otra solicitud gana la actualización', async () => {
+    const { statusService } = build(0, service(true));
+
+    const error = await rejection(statusService.inactivate(ID, true));
+    expect(error.statusCode).toBe(409);
+    expect(error.message).toBe(M.concurrentStatusChange);
   });
 
   it('devuelve 404 si el servicio no existe o el id no es válido', async () => {
@@ -57,6 +76,6 @@ describe('ChangeClinicServiceStatusService', () => {
 
     expect((await rejection(statusService.inactivate(ID))).message).toBe(M.notFound);
     expect((await rejection(statusService.reactivate('abc'))).statusCode).toBe(404);
-    expect(repository.setStatus).toHaveBeenCalledTimes(1);
+    expect(repository.setStatus).not.toHaveBeenCalled();
   });
 });

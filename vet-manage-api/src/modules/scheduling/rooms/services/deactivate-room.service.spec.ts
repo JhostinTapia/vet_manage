@@ -12,7 +12,7 @@ const inactive = { ...active, estado: false };
 function build(options: { changed?: number; current?: typeof active | null } = {}) {
   const repository = {
     setStatus: vi.fn(async () => options.changed ?? 1),
-    findById: vi.fn(async () => (options.current === undefined ? inactive : options.current)),
+    findById: vi.fn(async () => (options.current === undefined ? active : options.current)),
   };
   return { service: new DeactivateRoomService(repository as never), repository };
 }
@@ -26,18 +26,27 @@ async function rejection(promise: Promise<unknown>) {
 describe('DeactivateRoomService', () => {
   it('Confirmar la baja de un consultorio con citas: queda inactivo sin eliminarse', async () => {
     const { service, repository } = build();
+    repository.findById.mockResolvedValueOnce(active).mockResolvedValueOnce(inactive);
 
     await expect(service.deactivate(ROOM)).resolves.toMatchObject({ id: ROOM, estado: false });
     expect(repository.setStatus).toHaveBeenCalledWith(ROOM, false);
     expect(repository.findById).toHaveBeenCalledWith(ROOM);
   });
 
-  it('Intentar dar de baja un consultorio ya inactivo: 409', async () => {
+  it('Intentar dar de baja un consultorio ya inactivo: 422', async () => {
     const { service } = build({ changed: 0, current: inactive });
 
     const error = await rejection(service.deactivate(ROOM));
-    expect(error.statusCode).toBe(409);
+    expect(error.statusCode).toBe(422);
     expect(error.message).toBe(M.alreadyInactive);
+  });
+
+  it('devuelve conflicto cuando otra solicitud dio de baja el consultorio', async () => {
+    const { service } = build({ changed: 0 });
+
+    const error = await rejection(service.deactivate(ROOM, true));
+    expect(error.statusCode).toBe(409);
+    expect(error.message).toBe(M.concurrentDeactivation);
   });
 
   it('Intentar dar de baja un consultorio inexistente: 404', async () => {

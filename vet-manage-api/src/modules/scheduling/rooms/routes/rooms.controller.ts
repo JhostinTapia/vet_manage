@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseBoolPipe, Patch, Post, Query } from '@nestjs/common';
 import { success } from '../../../../common/errors/api-response.js';
 import { RequirePermissions } from '../../../identity/decorators/require-permissions.decorator.js';
 import { RegisterRoomDto } from '../dtos/register-room.dto.js';
@@ -63,9 +63,12 @@ export class RoomsController {
   // Dar de baja un consultorio: deja de ofrecerse para nuevas citas y conserva las existentes.
   @Patch(':id/deactivate')
   @RequirePermissions('rooms:manage')
-  async deactivate(@Param('id') id: string) {
+  async deactivate(
+    @Param('id') id: string,
+    @Body('estadoEsperado', new ParseBoolPipe({ optional: true })) expectedActive?: boolean,
+  ) {
     return success(
-      await this.deactivateRoomService.deactivate(id),
+      await this.deactivateRoomService.deactivate(id, expectedActive),
       'Consultorio dado de baja correctamente',
     );
   }

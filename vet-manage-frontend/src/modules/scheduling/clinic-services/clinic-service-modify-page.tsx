@@ -40,7 +40,7 @@ export function ClinicServiceModifyPage() {
   // Si la API rechaza el cambio, el error vuelve al formulario para mostrarlo.
   async function modify(draft: ClinicServiceDraft) {
     await clinicServicesApi.modify(id, draft);
-    showToast('Servicio modificado correctamente', 'success');
+    showToast('Servicio actualizado correctamente', 'success');
     navigate(CLINIC_SERVICES_PATH);
   }
 

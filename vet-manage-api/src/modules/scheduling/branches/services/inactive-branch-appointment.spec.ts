@@ -18,7 +18,7 @@ describe('RegisterAppointmentService con sucursal inactiva', () => {
     } as never, 'user-1').catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(ApiException);
-    expect((error as ApiException).statusCode).toBe(400);
+    expect((error as ApiException).statusCode).toBe(422);
     expect((error as ApiException).message).toBe('La sucursal no está activa');
     expect(appointments.register).not.toHaveBeenCalled();
   });

@@ -52,11 +52,11 @@ describe('RegisterRoomService', () => {
     expect(repository.create).not.toHaveBeenCalled();
   });
 
-  it('Intentar registrar en una sucursal inactiva: responde 409 y no guarda', async () => {
+  it('Intentar registrar en una sucursal inactiva: responde 422 y no guarda', async () => {
     const { service, repository } = build({ branch: { id: SUCURSAL, nombre: 'Sucursal Centro', estado: false } });
 
     const error = await rejection(service.register(input));
-    expect(error.statusCode).toBe(409);
+    expect(error.statusCode).toBe(422);
     expect(error.message).toBe(M.branchInactive);
     expect(repository.lockName).not.toHaveBeenCalled();
     expect(repository.create).not.toHaveBeenCalled();

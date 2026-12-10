@@ -9,22 +9,23 @@ import { ROOM_MESSAGES, validateRoomId } from './room-input.js';
 export class DeactivateRoomService {
   constructor(private readonly repository: RoomRepository) {}
 
-  async deactivate(id: unknown) {
+  async deactivate(id: unknown, expectedActive = false) {
     const room = validateRoomId(id);
     if (!room.valid) {
       throw new ApiException(room.error, 400, [room.error], 'ROOM_DEACTIVATE_INVALID');
     }
 
+    const before = await this.repository.findById(room.value);
+    if (!before) throw this.notFound();
+    if (!before.estado && !expectedActive) {
+      const message = ROOM_MESSAGES.alreadyInactive;
+      throw new ApiException(message, 422, [message], 'ROOM_ALREADY_INACTIVE');
+    }
+
     const changed = await this.repository.setStatus(room.value, false);
     if (changed === 0) {
-      const current = await this.repository.findById(room.value);
-      if (!current) throw this.notFound();
-      throw new ApiException(
-        ROOM_MESSAGES.alreadyInactive,
-        409,
-        [ROOM_MESSAGES.alreadyInactive],
-        'ROOM_ALREADY_INACTIVE',
-      );
+      const message = ROOM_MESSAGES.concurrentDeactivation;
+      throw new ApiException(message, 409, [message], 'ROOM_STATUS_CONFLICT');
     }
 
     const updated = await this.repository.findById(room.value);

@@ -277,6 +277,7 @@ export function AppointmentRegisterPage({
                   <option value="">Selecciona un servicio</option>
                   {services.map((service) => <option key={service.id} value={service.id}>{service.nombre}</option>)}
                 </select>
+                {selectedService?.descripcion && <small>{selectedService.descripcion}</small>}
               </Field>
               <Field label="Veterinario" field="veterinarioId" errors={errors}>
                 <select value={values.veterinarioId} onChange={(event) => update('veterinarioId', event.target.value)}>
