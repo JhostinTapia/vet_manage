@@ -34,7 +34,7 @@ function build(estado = 'PROGRAMADA') {
     findForModification: vi.fn(async () => current as typeof current | null),
     clientHasChangedSchedule: vi.fn(async () => false),
     findActiveVeterinarian: vi.fn(async () => ({ id: OTHER_VET_ID }) as { id: string } | null),
-    findActiveRoom: vi.fn(async () => ({ id: ROOM_2 }) as { id: string } | null),
+    findRoomInBranch: vi.fn(async () => ({ id: ROOM_2, estado: true }) as { id: string; estado: boolean } | null),
     isWithinWorkingHours: vi.fn(async () => true),
     findBlock: vi.fn(async () => null as { id: string } | null),
     findConflicts: vi.fn(async () => [] as { veterinarioId: string; salaId: string }[]),
@@ -63,7 +63,7 @@ describe('ModifyAppointmentService - Cambiar el consultorio de una cita Programa
 
     const result = await service.execute(ID, { ...sameSchedule, salaId: ROOM_2 }, ACTOR_ID, NOW);
 
-    expect(repository.findActiveRoom).toHaveBeenCalledWith(ROOM_2, BRANCH_ID, db);
+    expect(repository.findRoomInBranch).toHaveBeenCalledWith(ROOM_2, BRANCH_ID, db);
     expect(repository.update).toHaveBeenCalledWith(
       current,
       { start: current.fechaHora, end: current.fechaHoraFin, veterinarioId: VET_ID, salaId: ROOM_2 },
@@ -287,9 +287,21 @@ describe('ModifyAppointmentService - otras validaciones', () => {
     );
   });
 
+  it('devuelve 422 y conserva la cita al elegir un consultorio inactivo', async () => {
+    const { service, repository } = build();
+    repository.findRoomInBranch.mockResolvedValue({ id: ROOM_2, estado: false });
+
+    await expectRejection(
+      service.execute(ID, { ...sameSchedule, salaId: ROOM_2 }, ACTOR_ID, NOW),
+      422,
+      MODIFY_APPOINTMENT_MESSAGES.inactiveRoom,
+    );
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
   it('rechaza un consultorio de otra sucursal', async () => {
     const { service, repository } = build();
-    repository.findActiveRoom.mockResolvedValue(null);
+    repository.findRoomInBranch.mockResolvedValue(null);
 
     await expectRejection(
       service.execute(ID, { ...sameSchedule, salaId: ROOM_2 }, ACTOR_ID, NOW),

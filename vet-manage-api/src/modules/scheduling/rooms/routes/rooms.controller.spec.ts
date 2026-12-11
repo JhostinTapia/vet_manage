@@ -111,10 +111,10 @@ describe('RoomsController', () => {
     const deactivate = vi.fn(async () => ({ id: 'room-1', estado: false }));
     const controller = new RoomsController({} as never, {} as never, {} as never, { deactivate } as never);
 
-    await expect(controller.deactivate('room-1')).resolves.toMatchObject({
+    await expect(controller.deactivate('room-1', true)).resolves.toMatchObject({
       message: 'Consultorio dado de baja correctamente',
       data: { id: 'room-1', estado: false },
     });
-    expect(deactivate).toHaveBeenCalledWith('room-1');
+    expect(deactivate).toHaveBeenCalledWith('room-1', true);
   });
 });

@@ -94,7 +94,7 @@ describe('ClinicServicesController', () => {
     const controller = new ClinicServicesController({} as never, {} as never, { modify } as never, {} as never);
     const input = { nombre: 'Vacunación', descripcion: 'Nueva' };
 
-    await expect(controller.modify('svc-1', input)).resolves.toMatchObject({ message: 'Servicio modificado correctamente' });
+    await expect(controller.modify('svc-1', input)).resolves.toMatchObject({ message: 'Servicio actualizado correctamente' });
     expect(modify).toHaveBeenCalledWith('svc-1', input);
   });
 

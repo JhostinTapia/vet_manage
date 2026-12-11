@@ -65,15 +65,33 @@ describe('UpdateRoomService', () => {
 
     const error = await rejection(service.update(ROOM, { nombre: 'Consultorio 2' }));
     expect(error.statusCode).toBe(409);
-    expect(error.message).toBe(M.duplicated);
+    expect(error.message).toBe(M.renameDuplicated);
     expect(repository.updateName).not.toHaveBeenCalled();
+  });
+
+  it('rechaza la edición de un consultorio inactivo', async () => {
+    const { service, repository } = build({ room: { ...current, estado: false } });
+
+    const error = await rejection(service.update(ROOM, { nombre: 'Consultorio 2' }));
+    expect(error.statusCode).toBe(422);
+    expect(error.message).toBe(M.editInactive);
+    expect(repository.updateName).not.toHaveBeenCalled();
+  });
+
+  it('rechaza la edición si la baja ocurre después de consultar el estado', async () => {
+    const { service, repository } = build();
+    repository.updateName.mockRejectedValue(Object.assign(new Error('Update condition no longer matches'), { code: 'P2025' }));
+
+    const error = await rejection(service.update(ROOM, { nombre: 'Consultorio 2' }));
+    expect(error.statusCode).toBe(422);
+    expect(error.message).toBe(M.editInactive);
   });
 
   it('el índice único de la base también se informa como nombre repetido', async () => {
     const { service, repository } = build();
     repository.updateName.mockRejectedValue(Object.assign(new Error('Unique constraint'), { code: 'P2002' }));
 
-    expect((await rejection(service.update(ROOM, { nombre: 'Consultorio 2' }))).message).toBe(M.duplicated);
+    expect((await rejection(service.update(ROOM, { nombre: 'Consultorio 2' }))).message).toBe(M.renameDuplicated);
   });
 
   it('rechaza un id o un nombre inválidos sin consultar la base', async () => {

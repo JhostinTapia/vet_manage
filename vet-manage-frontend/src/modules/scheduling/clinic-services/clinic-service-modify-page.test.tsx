@@ -63,7 +63,7 @@ describe('ClinicServiceModifyPage', () => {
       descripcion: 'Aplicación de vacunas según el calendario de vacunación del paciente',
       duracionMaximaMin: 30,
     });
-    expect(showToast).toHaveBeenCalledWith('Servicio modificado correctamente', 'success');
+    expect(showToast).toHaveBeenCalledWith('Servicio actualizado correctamente', 'success');
     expect(await screen.findByRole('heading', { name: 'Catálogo de servicios' })).toBeInTheDocument();
   });
 

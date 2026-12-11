@@ -162,8 +162,8 @@ export function RoomsPage() {
                     </td>
                     {canManage && (
                       <td className="rooms-actions">
-                        <Link to={`${ROOMS_PATH}/${room.id}/edit`} aria-label={`Editar ${room.nombre}`}>Editar</Link>
-                        {room.estado && (
+                        {room.estado && <>
+                          <Link to={`${ROOMS_PATH}/${room.id}/edit`} aria-label={`Editar ${room.nombre}`}>Editar</Link>
                           <button
                             className="rooms-actions__danger"
                             type="button"
@@ -172,7 +172,7 @@ export function RoomsPage() {
                           >
                             {deactivatingId === room.id ? 'Dando de baja…' : 'Dar de baja'}
                           </button>
-                        )}
+                        </>}
                       </td>
                     )}
                   </tr>

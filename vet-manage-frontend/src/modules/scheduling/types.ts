@@ -42,6 +42,7 @@ export type RoomBranch = {
 export type ClinicService = {
   id: string;
   nombre: string;
+  descripcion?: string | null;
   duracionMaximaMin: number;
 };
 

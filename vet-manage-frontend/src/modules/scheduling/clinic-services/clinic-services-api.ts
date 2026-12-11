@@ -16,10 +16,10 @@ export const clinicServicesApi = {
     return getJson<ClinicService>(`/scheduling/clinic-services/${encodeURIComponent(id)}`);
   },
   inactivate(id: string) {
-    return patchJson<ClinicService, Record<string, never>>(`/scheduling/clinic-services/${encodeURIComponent(id)}/inactivate`, {});
+    return patchJson<ClinicService, { estadoEsperado: boolean }>(`/scheduling/clinic-services/${encodeURIComponent(id)}/inactivate`, { estadoEsperado: true });
   },
   reactivate(id: string) {
-    return patchJson<ClinicService, Record<string, never>>(`/scheduling/clinic-services/${encodeURIComponent(id)}/reactivate`, {});
+    return patchJson<ClinicService, { estadoEsperado: boolean }>(`/scheduling/clinic-services/${encodeURIComponent(id)}/reactivate`, { estadoEsperado: false });
   },
   modify(id: string, draft: ClinicServiceDraft) {
     return patchJson<ClinicService, ClinicServiceDraft>(`/scheduling/clinic-services/${encodeURIComponent(id)}`, draft);

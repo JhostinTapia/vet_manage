@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseBoolPipe, Patch, Post, Query, Req } from '@nestjs/common';
 import { ApiException } from '../../../../common/errors/api-exception.js';
 import { success } from '../../../../common/errors/api-response.js';
 import { RequirePermissions } from '../../../identity/decorators/require-permissions.decorator.js';
@@ -50,20 +50,26 @@ export class ClinicServicesController {
   @Patch(':id')
   @RequirePermissions('services:manage')
   async modify(@Param('id') id: string, @Body() input: RegisterClinicServiceDto) {
-    return success(await this.modifyService.modify(id, input), 'Servicio modificado correctamente');
+    return success(await this.modifyService.modify(id, input), 'Servicio actualizado correctamente');
   }
 
   // Inactivar un servicio: deja de poder reservarse en todas las sucursales.
   @Patch(':id/inactivate')
   @RequirePermissions('services:manage')
-  async inactivate(@Param('id') id: string) {
-    return success(await this.statusService.inactivate(id), 'Servicio inactivado correctamente');
+  async inactivate(
+    @Param('id') id: string,
+    @Body('estadoEsperado', new ParseBoolPipe({ optional: true })) expectedState?: boolean,
+  ) {
+    return success(await this.statusService.inactivate(id, expectedState), 'Servicio inactivado correctamente');
   }
 
   // Reactivar un servicio: vuelve a reservarse con las tarifas que conserva.
   @Patch(':id/reactivate')
   @RequirePermissions('services:manage')
-  async reactivate(@Param('id') id: string) {
-    return success(await this.statusService.reactivate(id), 'Servicio reactivado correctamente');
+  async reactivate(
+    @Param('id') id: string,
+    @Body('estadoEsperado', new ParseBoolPipe({ optional: true })) expectedState?: boolean,
+  ) {
+    return success(await this.statusService.reactivate(id, expectedState), 'Servicio reactivado correctamente');
   }
 }

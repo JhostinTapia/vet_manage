@@ -7,6 +7,7 @@ export const APPOINTMENT_MESSAGES = {
   veterinarianUnavailable: 'Veterinario no disponible',
   // Se distingue de una cita ocupada para que la recepción sepa que debe revisar la jornada.
   outsideWorkingHours: 'Veterinario no disponible: el horario está fuera de su jornada de atención en esta sucursal',
+  branchInactive: 'La sucursal no está activa',
   roomUnavailable: 'Consultorio no disponible',
   notOnSlot: 'La hora debe ser en punto o media hora',
 } as const;

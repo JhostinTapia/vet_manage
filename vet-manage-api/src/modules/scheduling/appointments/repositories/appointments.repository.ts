@@ -120,7 +120,7 @@ export class AppointmentsRepository {
         }),
       ]);
 
-      if (!branch) throw ApiException.badRequest('La sucursal no está activa');
+      if (!branch) throw new ApiException(APPOINTMENT_MESSAGES.branchInactive, 422);
       if (!room) throw ApiException.badRequest('El consultorio no está disponible');
       if (!service) throw ApiException.badRequest('El servicio no está activo');
       if (!veterinarian) throw ApiException.badRequest('El veterinario no está activo');

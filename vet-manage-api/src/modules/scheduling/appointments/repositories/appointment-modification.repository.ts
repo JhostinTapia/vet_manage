@@ -110,10 +110,10 @@ export class AppointmentModificationRepository {
     });
   }
 
-  findActiveRoom(id: string, sucursalId: string, db: Db) {
+  findRoomInBranch(id: string, sucursalId: string, db: Db) {
     return db.sala.findFirst({
-      where: { id, sucursalId, tipo: 'CONSULTORIO', estado: true },
-      select: { id: true },
+      where: { id, sucursalId, tipo: 'CONSULTORIO' },
+      select: { id: true, estado: true },
     });
   }
 

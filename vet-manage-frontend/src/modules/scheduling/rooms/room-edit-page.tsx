@@ -11,7 +11,8 @@ const NAME_MAX = 100;
 const MESSAGES = {
   nameRequired: 'Ingrese el nombre del consultorio',
   nameTooLong: `El nombre no puede superar ${NAME_MAX} caracteres`,
-  duplicated: 'Ya existe un consultorio con ese nombre en esa sucursal',
+  duplicated: 'El nombre ya existe en la sucursal',
+  inactive: 'No se puede modificar un consultorio dado de baja',
 } as const;
 
 // Modificar el nombre de un consultorio sin afectar las citas ya asignadas.
@@ -103,8 +104,8 @@ export function RoomEditPage() {
 
       {loading ? (
         <div className="empty-state" role="status">Cargando consultorio…</div>
-      ) : !room ? (
-        <div className="rooms-error" role="alert">{problem || 'No se pudo cargar el consultorio.'}</div>
+      ) : !room || !room.estado ? (
+        <div className="rooms-error" role="alert">{room && !room.estado ? MESSAGES.inactive : problem || 'No se pudo cargar el consultorio.'}</div>
       ) : (
         <form className="product-form" onSubmit={(event) => void submit(event)} noValidate>
           <div className="form-section">
