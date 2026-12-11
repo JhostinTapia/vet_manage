@@ -16,7 +16,8 @@ export const MODIFY_APPOINTMENT_MESSAGES = {
   notFound: 'La cita no existe',
   conflict: 'La cita fue modificada. Actualice la información e intente nuevamente',
   inactiveVeterinarian: 'El veterinario no está activo',
-  roomNotInBranch: 'El consultorio no pertenece a la sucursal de la cita o no está activo',
+  roomNotInBranch: 'El consultorio no pertenece a la sucursal de la cita',
+  inactiveRoom: 'El consultorio seleccionado no está activo',
 } as const;
 
 const fullName = (person: { firstName: string; lastName: string }) =>
@@ -33,6 +34,7 @@ export class ModifyAppointmentService {
     const appointment = await this.repository.findDetail(id);
     if (!appointment) throw this.notFound();
 
+    const saldo = appointment.pagos.reduce((pendiente, pago) => pendiente.minus(pago.importe), appointment.importeReserva);
     const client = appointment.paciente.client;
     const inicio = toLocalDateTime(appointment.fechaHora);
     const fin = toLocalDateTime(appointment.fechaHoraFin);
@@ -55,6 +57,7 @@ export class ModifyAppointmentService {
       salaId: appointment.salaId,
       sala: appointment.sala.nombre,
       importeReserva: appointment.importeReserva.toString(),
+      saldoPendiente: saldo.isNegative() ? '0.00' : saldo.toFixed(2),
       tienePagoAprobado: appointment.pagos.length > 0,
       cambioHorarioUtilizado: await this.repository.clientHasChangedSchedule(client.id),
     };
@@ -101,8 +104,9 @@ export class ModifyAppointmentService {
       }
 
       if (plan.roomChanged) {
-        const room = await this.repository.findActiveRoom(changes.salaId, current.sala.sucursalId, db);
+        const room = await this.repository.findRoomInBranch(changes.salaId, current.sala.sucursalId, db);
         if (!room) throw ApiException.badRequest(MODIFY_APPOINTMENT_MESSAGES.roomNotInBranch);
+        if (!room.estado) throw new ApiException(MODIFY_APPOINTMENT_MESSAGES.inactiveRoom, 422);
       }
 
       const slot = {

@@ -77,7 +77,7 @@ export class AppointmentModificationRepository {
         veterinario: {
           select: { person: { select: { firstName: true, lastName: true } } },
         },
-        pagos: { where: { estado: 'APROBADO' }, select: { id: true }, take: 1 },
+        pagos: { where: { estado: 'APROBADO' }, select: { importe: true } },
       },
     });
   }
@@ -110,10 +110,10 @@ export class AppointmentModificationRepository {
     });
   }
 
-  findActiveRoom(id: string, sucursalId: string, db: Db) {
+  findRoomInBranch(id: string, sucursalId: string, db: Db) {
     return db.sala.findFirst({
-      where: { id, sucursalId, tipo: 'CONSULTORIO', estado: true },
-      select: { id: true },
+      where: { id, sucursalId, tipo: 'CONSULTORIO' },
+      select: { id: true, estado: true },
     });
   }
 

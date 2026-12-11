@@ -13,7 +13,7 @@ function build() {
     deactivateService: vi.fn(async (id: string) => ({ id, estado: false })),
     activateService: vi.fn(async (id: string) => ({ id, estado: true })),
   };
-  return { controller: new RatesController(service as never), service };
+  return { controller: new RatesController(service as never, { getPermissionKeys: async () => new Set() } as never), service };
 }
 
 describe('RatesController', () => {
@@ -49,7 +49,7 @@ describe('RatesController', () => {
 
   it('CP-025-01 devuelve el catálogo en el envelope success', async () => {
     const ctx = build();
-    await expect(ctx.controller.list('s1', 'b1')).resolves.toEqual(success([], 'Catálogo de tarifas'));
+    await expect(ctx.controller.list({ user: { id: 'u' } } as never, 's1', 'b1')).resolves.toEqual(success([], 'Catálogo de tarifas'));
   });
 
   it('CP-025-03 activa un servicio por el endpoint protegido', async () => {

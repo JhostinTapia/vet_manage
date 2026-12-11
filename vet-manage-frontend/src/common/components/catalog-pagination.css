@@ -1,0 +1,39 @@
+.catalog-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-top: 1px solid #e8edf1;
+  color: #56677c;
+  font-size: 12px;
+}
+
+.catalog-pagination p { margin: 0; }
+
+.catalog-pagination__controls,
+.catalog-pagination label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.catalog-pagination label { margin-right: 6px; }
+
+.catalog-pagination select {
+  min-height: 34px;
+  padding: 0 7px;
+  border: 1px solid #dfe6ec;
+  border-radius: 7px;
+  color: #2a3c54;
+  background: #fff;
+}
+
+.catalog-pagination .button { cursor: pointer; }
+.catalog-pagination .button:disabled { cursor: default; }
+
+@media (max-width: 720px) {
+  .catalog-pagination { padding: 12px 14px; }
+}

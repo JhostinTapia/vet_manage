@@ -1,0 +1,29 @@
+.rooms-page .page-heading .button { flex-shrink: 0; white-space: nowrap; }
+.rooms-page .catalog-card__heading { display: flex; justify-content: space-between; padding: 22px 24px; border-bottom: 1px solid #eef1f4; }
+.rooms-page .catalog-card__heading h3 { margin: 0 0 4px; color: #26323d; font-size: 15px; }
+.rooms-page .catalog-card__heading p { margin: 0; color: #99a4b0; font-size: 11px; }
+.rooms-page .form-grid { grid-template-columns: 1fr; }
+.rooms-page .field input[aria-invalid="true"], .rooms-page .field select[aria-invalid="true"] { border-color: #de7c82; }
+.rooms-page .form-problem { margin: 0 32px 20px; padding: 13px 15px; border: 1px solid #f3c9cc; border-radius: 9px; color: #b94d54; background: #fff6f6; font-size: 12px; }
+.rooms-error { margin: 18px 24px; padding: 12px 14px; border: 1px solid #fecdca; border-radius: 8px; color: #b42318; background: #fef3f2; font-size: 13px; }
+.rooms-filter { max-width: 360px; padding: 18px 24px; border-bottom: 1px solid #eef1f4; }
+.rooms-table th:first-child, .rooms-table td:first-child { padding-left: 24px; }
+.rooms-table th:last-child, .rooms-table td:last-child { padding-right: 24px; }
+.rooms-table td { vertical-align: middle; }
+.rooms-actions { text-align: right; white-space: nowrap; }
+.rooms-actions > * + * { margin-left: 14px; }
+.rooms-actions a, .rooms-actions button { color: #2f6fed; font: inherit; font-size: 12px; font-weight: 700; text-decoration: none; }
+.rooms-actions a:hover, .rooms-actions button:hover { text-decoration: underline; }
+.rooms-actions__danger { padding: 0; border: 0; background: none; color: #c2414b; cursor: pointer; }
+.rooms-actions__danger:disabled { color: #b9c1ca; cursor: default; text-decoration: none; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.room-status { display: inline-flex; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.room-status--active { color: #1f7a53; background: #e8f7f0; }
+.room-status--inactive { color: #c2414b; background: #fdecec; }
+
+@media (max-width: 560px) {
+  .rooms-page .catalog-card__heading { padding: 18px 16px; }
+  .rooms-page .form-problem { margin: 0 18px 18px; }
+  .rooms-error { margin: 16px; }
+  .rooms-filter { max-width: none; padding: 16px; }
+}

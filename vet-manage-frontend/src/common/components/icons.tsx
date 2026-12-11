@@ -139,3 +139,11 @@ export const SearchIcon = (props: IconProps) => (
 export const HeartIcon = (props: IconProps) => (
   <Icon {...props}><path d="M12 20s-7.5-4.4-7.5-10A4.5 4.5 0 0 1 12 7.2 4.5 4.5 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z" /></Icon>
 );
+
+export const BuildingIcon = (props: IconProps) => (
+  <Icon {...props}><path d="M5 20.5V5.5A1.5 1.5 0 0 1 6.5 4h7A1.5 1.5 0 0 1 15 5.5v15M15 10h3.5A1.5 1.5 0 0 1 20 11.5v9M3.5 20.5h17M8.5 8h3M8.5 12h3M8.5 16h3" /></Icon>
+);
+
+export const DoorIcon = (props: IconProps) => (
+  <Icon {...props}><path d="M6 20.5V5a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 18 5v15.5M4 20.5h16M14.5 12.5v.5" /></Icon>
+);

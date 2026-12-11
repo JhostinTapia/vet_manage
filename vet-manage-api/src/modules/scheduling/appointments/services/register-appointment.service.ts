@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ApiException } from '../../../../common/errors/api-exception.js';
 import { BranchRepository } from '../../branches/repositories/branch.repository.js';
+import { APPOINTMENT_MESSAGES } from '../appointment-messages.js';
 import type { RegisterAppointmentDto } from '../dtos/register-appointment.dto.js';
 import { AppointmentsRepository } from '../repositories/appointments.repository.js';
 
@@ -17,7 +18,7 @@ export class RegisterAppointmentService {
       this.branches.findActiveServices(),
     ]);
     const branch = activeBranches.find((item) => item.id === dto.sucursalId);
-    if (!branch) throw ApiException.badRequest('La sucursal no está activa');
+    if (!branch) throw new ApiException(APPOINTMENT_MESSAGES.branchInactive, 422);
     if (!branch.salas.some((room) => room.id === dto.salaId && room.tipo === 'CONSULTORIO')) {
       throw ApiException.badRequest('El consultorio no está disponible');
     }
