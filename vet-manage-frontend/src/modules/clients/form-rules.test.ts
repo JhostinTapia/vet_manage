@@ -1,121 +1,127 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../infrastructure/api/http-client';
 import {
-  buildClientInput, buildClientUpdateInput, describeApiError, INVALID_ADDRESS, INVALID_EMAIL, INVALID_IDENTIFICATION,
-  INVALID_PHONE, isEmailLocked, MAIL_FAILED, MISSING_FIELDS, registrationOutcome, sanitizePhone, toEditForm,
-  validateClientUpdate,
-  validateRegistration,
+  ADDRESS_REQUIRED, buildClientInput, buildClientUpdateInput, describeApiError, formatPhone, INVALID_ADDRESS, INVALID_EMAIL,
+  INVALID_IDENTIFICATION, INVALID_NAME, INVALID_PHONE, INVALID_RUC, isEmailLocked, isValidRuc, MAIL_FAILED, MISSING_FIELDS,
+  registrationOutcome, sanitizePhone, sanitizePhoneCode, toEditForm, validateClientUpdate, validateRegistration,
 } from './form-rules';
 import type { Form } from './form-rules';
 
 const valid: Form = {
+  identificationType: 'CEDULA',
   identification: '1710034065',
   firstName: 'María',
   lastName: 'López',
   email: 'maria@clinica.com',
+  phoneCountryCode: '+593',
   phone: '0991234567',
-  address: '',
+  address: 'Av. Amazonas 123',
 };
 
-const COMBINED_MESSAGE = 'Por favor, ingrese un correo y número de teléfono válido';
-
-describe('validateRegistration', () => {
+describe('validateRegistration (HU-01)', () => {
   it('no reporta errores con los datos completos', () => {
-    expect(validateRegistration(valid)).toEqual({ errors: {}, missing: false });
+    expect(validateRegistration(valid)).toEqual({ errors: {}, missing: false, message: null });
   });
 
-  it('marca los campos obligatorios vacíos, incluido el teléfono', () => {
-    const { errors, missing } = validateRegistration({ ...valid, phone: '  ', firstName: '  ', email: '  ' });
+  it('marca todos los obligatorios vacíos con el mensaje de la HU (escenario 3)', () => {
+    const result = validateRegistration({
+      ...valid, identification: ' ', firstName: ' ', lastName: '', email: '', phoneCountryCode: '', phone: '', address: '',
+    });
 
-    expect(missing).toBe(true);
-    expect(errors).toEqual({ firstName: MISSING_FIELDS, email: MISSING_FIELDS, phone: MISSING_FIELDS });
+    expect(result.missing).toBe(true);
+    expect(result.message).toBe(MISSING_FIELDS);
+    expect(Object.keys(result.errors)).toEqual(['identification', 'firstName', 'lastName', 'email', 'phoneCountryCode', 'phone', 'address']);
   });
 
-  it('rechaza una cédula corta o con verificador incorrecto', () => {
-    for (const identification of ['11045', '1104567890']) {
-      const { errors, missing } = validateRegistration({ ...valid, identification });
-
-      expect(missing).toBe(false);
-      expect(errors.identification).toBe(INVALID_IDENTIFICATION);
-    }
+  it('usa «La dirección es obligatoria» cuando solo falta la dirección (escenario 11)', () => {
+    expect(validateRegistration({ ...valid, address: '  ' })).toEqual({
+      errors: { address: ADDRESS_REQUIRED }, missing: false, message: ADDRESS_REQUIRED,
+    });
   });
 
-  it('rechaza un correo inválido con el mensaje combinado', () => {
-    const { errors } = validateRegistration({ ...valid, email: 'ana@clinica' });
+  it.each(['11045', '1104567890', '1710034065001'])('rechaza la cédula %s (escenario 5)', (identification) => {
+    const result = validateRegistration({ ...valid, identification });
 
-    expect(errors.email).toBe(COMBINED_MESSAGE);
+    expect(result.errors.identification).toBe(INVALID_IDENTIFICATION);
+    expect(result.message).toBe(INVALID_IDENTIFICATION);
   });
 
-  it.each(['099123456', '09912345678', '0123456789', '+593991234567', '12ab'])(
-    'rechaza el teléfono inválido %s con el mensaje combinado',
-    (phone) => {
-      const { errors } = validateRegistration({ ...valid, phone });
+  it('acepta un RUC válido (escenario 2)', () => {
+    expect(validateRegistration({ ...valid, identificationType: 'RUC', identification: '1790011674001' }).errors).toEqual({});
+  });
 
-      expect(errors.phone).toBe(COMBINED_MESSAGE);
+  it.each(['1710034065', '1710034065000', '1710034064001'])('rechaza el RUC %s (escenario 6)', (identification) => {
+    expect(validateRegistration({ ...valid, identificationType: 'RUC', identification }).errors.identification).toBe(INVALID_RUC);
+  });
+
+  it('rechaza un correo inválido (escenario 10)', () => {
+    expect(validateRegistration({ ...valid, email: 'ana@clinica' }).errors.email).toBe(INVALID_EMAIL);
+  });
+
+  it.each(['099123', '0991234567890', '12ab'])('rechaza el teléfono %s (escenario 9)', (phone) => {
+    expect(validateRegistration({ ...valid, phone }).errors.phone).toBe(INVALID_PHONE);
+  });
+
+  it.each(['+', '+5933', '+0'])('rechaza el código de país %s (escenario 9)', (phoneCountryCode) => {
+    expect(validateRegistration({ ...valid, phoneCountryCode }).errors).toEqual({ phoneCountryCode: INVALID_PHONE });
+  });
+
+  it.each([['+593', '0991234'], ['+1', '2025550123'], ['+57', '300123456789']])('acepta %s %s', (phoneCountryCode, phone) => {
+    expect(validateRegistration({ ...valid, phoneCountryCode, phone }).errors).toEqual({});
+  });
+
+  it.each([[{ firstName: 'Al' }, 'firstName'], [{ lastName: 'Li' }, 'lastName'], [{ firstName: 'N'.repeat(101) }, 'firstName']])(
+    'rechaza nombres fuera de 3 a 100 caracteres %j (CP-178)',
+    (override, field) => {
+      expect(validateRegistration({ ...valid, ...override }).errors).toEqual({ [field]: INVALID_NAME });
     },
   );
 
-  it('acepta un teléfono de 10 dígitos con prefijo 09', () => {
-    expect(validateRegistration({ ...valid, phone: '0999999999' }).errors).toEqual({});
-  });
-
-  it('rechaza una dirección que supera el máximo permitido', () => {
+  it('rechaza una dirección que supera 255 caracteres y acepta una de 255', () => {
     expect(validateRegistration({ ...valid, address: 'a'.repeat(256) }).errors.address).toBe(INVALID_ADDRESS);
-  });
-
-  it('acepta una dirección de 255 caracteres', () => {
     expect(validateRegistration({ ...valid, address: 'a'.repeat(255) }).errors).toEqual({});
   });
 });
 
+describe('isValidRuc', () => {
+  it.each(['1710034065001', '1760001550001', '1790011674001'])('acepta %s', (ruc) => expect(isValidRuc(ruc)).toBe(true));
+  it.each(['171003406500', '1710034065000', '5010034065001', '1770011674001'])('rechaza %s', (ruc) => expect(isValidRuc(ruc)).toBe(false));
+});
+
 describe('buildClientInput', () => {
-  it('recorta los datos, omite la dirección vacía y envía siempre el teléfono y el rol cliente', () => {
-    expect(buildClientInput({ ...valid, address: '  ' })).toEqual({
+  it('recorta los datos y envía tipo, código de país, dirección y el rol cliente', () => {
+    expect(buildClientInput({ ...valid, phone: ' 0991234567 ', address: ' Av. Amazonas 123 ' })).toEqual({
+      identificationType: 'CEDULA',
       identification: '1710034065',
       firstName: 'María',
       lastName: 'López',
       email: 'maria@clinica.com',
+      phoneCountryCode: '+593',
       phone: '0991234567',
-      address: undefined,
+      address: 'Av. Amazonas 123',
       roles: ['client'],
     });
-  });
-
-  it('incluye la dirección cuando se ingresa', () => {
-    const input = buildClientInput({ ...valid, phone: ' 0991234567 ', address: ' Av. Amazonas 123 ' });
-
-    expect(input.phone).toBe('0991234567');
-    expect(input.address).toBe('Av. Amazonas 123');
-    expect(input.roles).toEqual(['client']);
   });
 });
 
 describe('describeApiError', () => {
-  it('resalta la cédula o el correo según el código de la API', () => {
-    const duplicated = new ApiError('Número de cédula ya registrado', 409, { code: 'CLIENT_IDENTIFICATION_TAKEN' });
+  it('resalta la identificación o el correo duplicados', () => {
+    const duplicated = new ApiError('Número de identificación ya registrado', 409, { code: 'CLIENT_IDENTIFICATION_TAKEN' });
     const taken = new ApiError('El correo ya se encuentra registrado', 409, { code: 'CLIENT_EMAIL_TAKEN' });
 
     expect(describeApiError(duplicated)).toEqual({ message: duplicated.message, errors: { identification: duplicated.message } });
     expect(describeApiError(taken).errors).toEqual({ email: taken.message });
   });
 
-  it('usa el mensaje combinado para errores de correo y teléfono', () => {
-    const invalidEmail = new ApiError('Ingrese un correo electrónico válido', 400, { code: 'CLIENT_INVALID_EMAIL' });
-    const invalidPhone = new ApiError('Ingrese un teléfono válido', 400, { code: 'CLIENT_INVALID_PHONE' });
+  it('muestra el mensaje de la API y resalta los campos que lista', () => {
+    const phone = new ApiError(INVALID_PHONE, 400, { code: 'CLIENT_INVALID_PHONE', errors: ['phoneCountryCode', 'phone'] });
+    const name = new ApiError(INVALID_NAME, 400, { code: 'CLIENT_INVALID_NAME', errors: ['lastName'] });
 
-    expect(describeApiError(invalidEmail)).toEqual({ message: INVALID_EMAIL, errors: { email: INVALID_EMAIL } });
-    expect(describeApiError(invalidPhone)).toEqual({ message: INVALID_PHONE, errors: { phone: INVALID_PHONE } });
+    expect(describeApiError(phone)).toEqual({ message: INVALID_PHONE, errors: { phoneCountryCode: INVALID_PHONE, phone: INVALID_PHONE } });
+    expect(describeApiError(name).errors).toEqual({ lastName: INVALID_NAME });
   });
 
-  it('resalta dirección y nombres según el código de la API', () => {
-    const address = new ApiError(INVALID_ADDRESS, 400, { code: 'CLIENT_INVALID_ADDRESS' });
-    const name = new ApiError('Los nombres y apellidos no pueden superar 100 caracteres', 400, { code: 'CLIENT_INVALID_NAME' });
-
-    expect(describeApiError(address).errors).toEqual({ address: INVALID_ADDRESS });
-    expect(describeApiError(name).errors).toEqual({ firstName: name.message, lastName: name.message });
-  });
-
-  it('resalta los campos que la API lista en errors', () => {
+  it('ignora campos desconocidos', () => {
     const error = new ApiError(MISSING_FIELDS, 400, { code: 'CLIENT_MISSING_FIELDS', errors: ['email', 'phone', 'otro'] });
 
     expect(describeApiError(error).errors).toEqual({ email: MISSING_FIELDS, phone: MISSING_FIELDS });
@@ -152,34 +158,51 @@ describe('registrationOutcome', () => {
   });
 });
 
-describe('validateClientUpdate', () => {
-  const edit = { firstName: 'Carlos', lastName: 'Pérez', email: 'cperez@correo.com', phone: '0992222222', address: '' };
+describe('validateClientUpdate (HU-02)', () => {
+  const edit = {
+    firstName: 'Carlos', lastName: 'Pérez', email: 'cperez@correo.com', phoneCountryCode: '+593', phone: '0992222222', address: 'Calle 10',
+  };
 
-  it('no reporta errores con los datos completos y no valida la cédula', () => {
-    expect(validateClientUpdate(edit)).toEqual({ errors: {}, missing: false });
+  it('no reporta errores con los datos completos', () => {
+    expect(validateClientUpdate(edit)).toEqual({ errors: {}, missing: false, message: null });
   });
 
   it('marca los obligatorios vacíos', () => {
-    const result = validateClientUpdate({ ...edit, firstName: ' ', phone: '' });
+    const result = validateClientUpdate({ ...edit, firstName: ' ', phoneCountryCode: '', address: '' });
 
-    expect(result.missing).toBe(true);
-    expect(result.errors).toEqual({ firstName: MISSING_FIELDS, phone: MISSING_FIELDS });
+    expect(result.message).toBe(MISSING_FIELDS);
+    expect(result.errors).toEqual({ firstName: MISSING_FIELDS, phoneCountryCode: MISSING_FIELDS, address: MISSING_FIELDS });
   });
 
-  it.each([[{ email: 'carlos@' }, 'email'], [{ phone: '0991' }, 'phone']])('rechaza el formato de %j', (override, field) => {
-    expect(validateClientUpdate({ ...edit, ...override }).errors).toEqual({ [field]: INVALID_EMAIL });
+  it.each([
+    [{ email: 'carlos@' }, 'email', INVALID_EMAIL],
+    [{ phone: '0991' }, 'phone', INVALID_PHONE],
+    [{ firstName: 'Al' }, 'firstName', INVALID_NAME],
+    [{ lastName: 'Li' }, 'lastName', INVALID_NAME],
+    [{ address: ' ' }, 'address', ADDRESS_REQUIRED],
+  ])('rechaza %j', (override, field, message) => {
+    expect(validateClientUpdate({ ...edit, ...override })).toMatchObject({ errors: { [field]: message }, message });
   });
 });
 
-describe('buildClientUpdateInput y toEditForm', () => {
-  it('recorta los datos y no incluye la cédula', () => {
-    expect(buildClientUpdateInput({ firstName: ' Carlos ', lastName: 'Pérez ', email: ' cperez@correo.com', phone: '0992222222 ', address: '  ' }))
-      .toEqual({ firstName: 'Carlos', lastName: 'Pérez', email: 'cperez@correo.com', phone: '0992222222', address: '' });
+describe('buildClientUpdateInput, toEditForm y formatPhone', () => {
+  it('recorta los datos y no incluye la identificación', () => {
+    expect(buildClientUpdateInput({
+      firstName: ' Carlos ', lastName: 'Pérez ', email: ' cperez@correo.com', phoneCountryCode: ' +57', phone: '0992222222 ', address: ' Calle 10 ',
+    })).toEqual({
+      firstName: 'Carlos', lastName: 'Pérez', email: 'cperez@correo.com', phoneCountryCode: '+57', phone: '0992222222', address: 'Calle 10',
+    });
   });
 
-  it('llena el formulario con los datos del cliente, sin nulos', () => {
-    expect(toEditForm({ firstName: 'Carlos', lastName: 'Pérez', email: 'c@x.com', phone: null, address: null }))
-      .toEqual({ firstName: 'Carlos', lastName: 'Pérez', email: 'c@x.com', phone: '', address: '' });
+  it('llena el formulario sin nulos y con +593 si el cliente no tiene código', () => {
+    expect(toEditForm({ firstName: 'Carlos', lastName: 'Pérez', email: 'c@x.com', phoneCountryCode: null, phone: null, address: null }))
+      .toEqual({ firstName: 'Carlos', lastName: 'Pérez', email: 'c@x.com', phoneCountryCode: '+593', phone: '', address: '' });
+  });
+
+  it('muestra el teléfono con su código de país (HU-06)', () => {
+    expect(formatPhone({ phoneCountryCode: '+593', phone: '0991234567' })).toBe('+593 0991234567');
+    expect(formatPhone({ phoneCountryCode: null, phone: '0991234567' })).toBe('0991234567');
+    expect(formatPhone({ phoneCountryCode: '+593', phone: null })).toBe('—');
   });
 });
 
@@ -204,6 +227,12 @@ describe('describeApiError en la edición', () => {
     const deactivated = new ApiError('No se puede actualizar un cliente dado de baja', 409, { code: 'CLIENT_DEACTIVATED' });
 
     expect(describeApiError(deactivated)).toEqual({ message: deactivated.message, errors: {} });
+  });
+});
+
+describe('sanitizePhoneCode', () => {
+  it.each([['593', '+593'], ['+5933', '+593'], ['+a1', '+1'], ['', '+']])('convierte %j en %j', (value, expected) => {
+    expect(sanitizePhoneCode(value)).toBe(expected);
   });
 });
 

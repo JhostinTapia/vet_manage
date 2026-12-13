@@ -4,12 +4,12 @@ import { useToast } from '../../../common/components/toast-context';
 import { useAuth } from '../../auth/auth-context';
 import { ClientDeactivateModal } from '../components/client-deactivate-modal';
 import { ClientEditModal } from '../components/client-edit-modal';
-import { UPDATED } from '../form-rules';
+import { formatPhone, IDENTIFICATION_LABELS, UPDATED } from '../form-rules';
 import { clientsApi } from '../services/clients-api';
 import type { ClientListItem, ClientPage, ClientPet, ClientQuery, ClientStatus, UpdateClientInput } from '../types';
 import './clients-page.css';
 
-const SEARCH_VALIDATION_MESSAGE = 'Ingrese al menos 2 caracteres para buscar por nombre o los 10 dígitos de la cédula';
+const SEARCH_VALIDATION_MESSAGE = 'Ingrese al menos 2 caracteres para buscar por nombre, o el número de cédula (10 dígitos) o de RUC (13 dígitos)';
 
 const statusLabels: Record<ClientStatus, string> = {
   ACTIVE: 'Activo',
@@ -249,6 +249,7 @@ export function ClientsPage() {
             firstName: updated.firstName,
             lastName: updated.lastName,
             email: updated.email,
+            phoneCountryCode: updated.phoneCountryCode,
             phone: updated.phone,
             address: updated.address,
           }
@@ -290,7 +291,7 @@ export function ClientsPage() {
           <p>Consulte los clientes registrados y sus mascotas vinculadas.</p>
         </div>
         {canCreate && (
-          <Link className="button button--primary" to="/clients/new">Nuevo cliente</Link>
+          <Link className="button button--primary" to="/clients/new">Registrar cliente</Link>
         )}
       </div>
 
@@ -308,7 +309,7 @@ export function ClientsPage() {
                 request({ search: undefined }, true);
               }
             }}
-            placeholder="Cédula, nombre o apellido"
+            placeholder="Cédula, RUC, nombre o apellido"
           />
         </label>
         <label className="field clients-filter">
@@ -349,9 +350,11 @@ export function ClientsPage() {
             <table className="product-table clients-table" aria-label="Clientes">
               <thead>
                 <tr>
-                  <th>Cédula</th>
+                  <th>Identificación</th>
                   <th>Nombre</th>
+                  <th>Teléfono</th>
                   <th>Correo</th>
+                  <th>Dirección</th>
                   <th>Estado</th>
                   <th>Mascotas</th>
                   {showActions && <th>Acciones</th>}
@@ -533,9 +536,14 @@ function FragmentRow({
   return (
     <>
       <tr>
-        <td><span className="code-pill">{client.identification}</span></td>
+        <td>
+          <span className="clients-id-type">{IDENTIFICATION_LABELS[client.identificationType]}</span>
+          <span className="code-pill">{client.identification}</span>
+        </td>
         <td><strong>{client.firstName} {client.lastName}</strong></td>
+        <td className="clients-phone-cell">{formatPhone(client)}</td>
         <td>{client.email}</td>
+        <td>{client.address || '—'}</td>
         <td>
           <span className={`status-badge status-badge--${statusClasses[client.status]}`}>
             {statusLabels[client.status]}
@@ -607,7 +615,7 @@ function FragmentRow({
       </tr>
       {expanded && (
         <tr className="clients-pets-row">
-          <td colSpan={showActions ? 6 : 5}>
+          <td colSpan={showActions ? 8 : 7}>
             {client.status === 'DEACTIVATED' && (
               <dl className="clients-deactivation" aria-label="Datos de la baja">
                 <div><dt>Dado de baja</dt><dd>{formatDate(client.deactivatedAt)}</dd></div>

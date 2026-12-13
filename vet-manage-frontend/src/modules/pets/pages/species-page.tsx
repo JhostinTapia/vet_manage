@@ -35,6 +35,7 @@ function ActivateIcon() {
 }
 
 const statusLabel = (isActive: boolean) => (isActive ? 'Activa' : 'Inactiva');
+const SEARCH_MAX = 100;
 
 function StatusBadge({ isActive }: { isActive: boolean }) {
   return <span className={`status-badge status-badge--${isActive ? 'active' : 'inactive'}`}>{statusLabel(isActive)}</span>;
@@ -104,9 +105,11 @@ export function SpeciesPage() {
   const showActions = canUpdate || canChangeStatus;
   const modalOpen = isCreateOpen || editingSpecies !== null || viewingSpecies !== null;
   const normalizedSearch = searchTerm.trim().toLocaleLowerCase('es');
-  const filteredSpecies = species.filter((item) =>
-    item.name.toLocaleLowerCase('es').includes(normalizedSearch),
-  );
+  const filteredSpecies = searchTerm.length > 0 && normalizedSearch.length === 0
+    ? []
+    : species.filter((item) =>
+        item.name.toLocaleLowerCase('es').includes(normalizedSearch),
+      );
   const statusTexts = pendingStatus ? STATUS_TEXTS[pendingStatus.isActive ? 'activate' : 'inactivate'] : null;
 
   useEffect(() => {
@@ -231,6 +234,7 @@ export function SpeciesPage() {
             type="search"
             aria-label="Buscar especies por nombre"
             placeholder="Buscar especie por nombre"
+            maxLength={SEARCH_MAX}
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
           />
@@ -479,7 +483,7 @@ export function SpeciesPage() {
         </div>
       )}
 
-      {modalOpen && (
+      {(isCreateOpen || editingSpecies !== null) && (
         <div
           className="modal-overlay"
           role="presentation"

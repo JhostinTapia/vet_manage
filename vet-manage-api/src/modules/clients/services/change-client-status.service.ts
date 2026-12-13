@@ -11,6 +11,7 @@ export const CLIENT_STATUS_MESSAGES = {
   inactivated: 'Cliente inactivado correctamente',
   activateDeactivated: 'No se puede activar un cliente dado de baja',
   activated: 'Cliente activado correctamente',
+  alreadyActive: 'El cliente ya está activo',
   // HU-03 Dar de baja un cliente.
   reasonRequired: 'Ingrese el motivo de la baja',
   reasonTooLong: 'El motivo no puede superar 500 caracteres',
@@ -51,6 +52,8 @@ type Transition<S extends ReversibleStatus> = {
   action: AuditAction;
   deactivatedMessage: string;
   successMessage: string;
+  // Si se define, pedir el estado que el cliente ya tiene se rechaza con 409; si no, responde con éxito sin escribir.
+  alreadyInTarget?: { message: string; code: string };
 };
 
 const INACTIVATE: Transition<'INACTIVE'> = {
@@ -67,6 +70,8 @@ const ACTIVATE: Transition<'ACTIVE'> = {
   action: AUDIT_ACTIONS.activate,
   deactivatedMessage: CLIENT_STATUS_MESSAGES.activateDeactivated,
   successMessage: CLIENT_STATUS_MESSAGES.activated,
+  // Activar un cliente que ya está activo es una transición redundante (CP-186).
+  alreadyInTarget: { message: CLIENT_STATUS_MESSAGES.alreadyActive, code: 'CLIENT_ALREADY_ACTIVE' },
 };
 
 // Cambios de estado del cliente: inactivar (HU-04), activar (HU-05) y dar de baja (HU-03, definitivo).
@@ -113,10 +118,13 @@ export class ChangeClientStatusService {
         throw new ApiException(CLIENT_STATUS_MESSAGES.alreadyDeactivated, 409, [], 'CLIENT_ALREADY_DEACTIVATED');
       }
 
-      await tx.client.update({
-        where: { id: clientId },
+      const update = await tx.client.updateMany({
+        where: { id: clientId, status: client.status },
         data: { status: 'DEACTIVATED', deactivatedAt, deactivatedById: actorId, deactivationReason: trimmed },
       });
+      if (update.count !== 1) {
+        throw new ApiException(CLIENT_STATUS_MESSAGES.alreadyDeactivated, 409, [], 'CLIENT_ALREADY_DEACTIVATED');
+      }
 
       await this.audit.record(tx, {
         actorId,
@@ -155,12 +163,25 @@ export class ChangeClientStatusService {
         throw new ApiException(transition.deactivatedMessage, 400, [], 'CLIENT_STATUS_DEACTIVATED');
       }
       // Ya está en el estado pedido: no se escribe ni se audita de nuevo.
-      if (client.status === transition.target) return;
+      if (client.status === transition.target) {
+        const { alreadyInTarget } = transition;
+        if (alreadyInTarget) throw new ApiException(alreadyInTarget.message, 409, [], alreadyInTarget.code);
+        return;
+      }
 
-      await tx.client.update({
-        where: { id: clientId },
+      const update = await tx.client.updateMany({
+        where: { id: clientId, status: client.status },
         data: { status: transition.target },
       });
+      if (update.count !== 1) {
+        const conflict = transition.alreadyInTarget;
+        throw new ApiException(
+          conflict?.message ?? 'El estado del cliente cambió durante la operación',
+          409,
+          [],
+          conflict?.code ?? 'CLIENT_STATUS_CONFLICT',
+        );
+      }
 
       await this.audit.record(tx, {
         actorId,

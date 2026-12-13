@@ -7,10 +7,11 @@ const keysOf = (roleName: string) =>
 
 describe('Catálogos de permisos y roles', () => {
   it('mantiene catálogos separados por módulo y los agrega en una colección plana', () => {
-    expect(PERMISSION_CATALOGS).toHaveLength(5);
+    expect(PERMISSION_CATALOGS).toHaveLength(6);
     expect(PERMISSION_CATALOGS.every((catalog) => catalog.length > 0)).toBe(true);
     expect(PERMISSIONS.length).toBe(PERMISSION_CATALOGS.reduce((total, catalog) => total + catalog.length, 0));
     expect(PERMISSIONS.some((permission) => permission.key === 'inventory:manage-products')).toBe(true);
+    expect(PERMISSIONS.some((permission) => permission.key === 'inventory:register-exit')).toBe(true);
   });
 
   it('no repite claves de permisos y todas siguen el formato modulo:accion', () => {
@@ -89,6 +90,15 @@ describe('Catálogos de permisos y roles', () => {
     expect(keysOf('warehouse_keeper').has('inventory:configure-vat')).toBe(false);
   });
 
+  it('solo asigna la configuración inicial de promociones al Gerente y Superadministrador', () => {
+    expect(PERMISSIONS.some((permission) => permission.key === 'inventory:configure-promotions')).toBe(true);
+    expect(keysOf('manager').has('inventory:configure-promotions')).toBe(true);
+    expect(keysOf('superadmin').has('inventory:configure-promotions')).toBe(true);
+    for (const role of ['administrator', 'warehouse_keeper', 'cashier', 'veterinarian']) {
+      expect(keysOf(role).has('inventory:configure-promotions'), role).toBe(false);
+    }
+  });
+
   it('el Recepcionista no puede dar de baja clientes ni pacientes', () => {
     const receptionist = keysOf('receptionist');
 
@@ -98,13 +108,14 @@ describe('Catálogos de permisos y roles', () => {
     expect(receptionist.has('pets:deactivate')).toBe(false);
   });
 
-  it('el Veterinario registra, actualiza y da de baja pacientes', () => {
+  it('el Veterinario registra, actualiza e inactiva pacientes, pero no da de baja', () => {
     const veterinarian = keysOf('veterinarian');
 
     expect(veterinarian.has('pets:create')).toBe(true);
     expect(veterinarian.has('pets:update')).toBe(true);
-    expect(veterinarian.has('pets:deactivate')).toBe(true);
-    expect(veterinarian.has('pets:inactivate')).toBe(false);
+    expect(veterinarian.has('pets:deactivate')).toBe(false);
+    expect(veterinarian.has('pets:inactivate')).toBe(true);
+    expect(veterinarian.has('pets:activate')).toBe(false);
   });
 
   it('el Técnico Veterinario registra informes pero no los corrige', () => {
@@ -114,6 +125,37 @@ describe('Catálogos de permisos y roles', () => {
     expect(technician.has('procedure-reports:correct')).toBe(false);
     expect(technician.has('clients:read')).toBe(true);
     expect(technician.has('clients:create')).toBe(false);
+  });
+
+  it('permite solo a Gerente y Veterinario registrar tipos de procedimiento (HU-37)', () => {
+    for (const role of ['manager', 'veterinarian']) {
+      expect(keysOf(role).has('procedure-types:create')).toBe(true);
+      expect(keysOf(role).has('procedure-types:read')).toBe(true);
+    }
+    expect(keysOf('veterinary_technician').has('procedure-types:read')).toBe(true);
+    expect(keysOf('veterinary_technician').has('procedure-types:create')).toBe(false);
+    expect(keysOf('administrator').has('procedure-types:create')).toBe(false);
+  });
+
+  it('permite solo a Gerente y Veterinario inactivar tipos de procedimiento (HU-38)', () => {
+    for (const role of ['manager', 'veterinarian']) {
+      expect(keysOf(role).has('procedure-types:inactivate')).toBe(true);
+    }
+    expect(keysOf('veterinary_technician').has('procedure-types:inactivate')).toBe(false);
+    expect(keysOf('administrator').has('procedure-types:inactivate')).toBe(false);
+  });
+
+  it('permite solo a Gerente y Veterinario gestionar el catálogo de procedimientos (HU-39)', () => {
+    for (const role of ['manager', 'veterinarian']) {
+      expect(keysOf(role).has('procedures:create')).toBe(true);
+      expect(keysOf(role).has('procedures:read')).toBe(true);
+      expect(keysOf(role).has('procedures:deactivate')).toBe(true);
+      expect(keysOf(role).has('inventory:read')).toBe(true);
+    }
+    expect(keysOf('veterinary_technician').has('procedures:read')).toBe(true);
+    expect(keysOf('veterinary_technician').has('procedures:create')).toBe(false);
+    expect(keysOf('veterinary_technician').has('procedures:deactivate')).toBe(false);
+    expect(keysOf('administrator').has('procedures:create')).toBe(false);
   });
 
   it('Gerente y Bodeguero pueden gestionar el catálogo de inventario (HU-01)', () => {
@@ -193,5 +235,11 @@ describe('Catálogos de permisos y roles', () => {
       expect(keysOf(name).has('inventory:read'), name).toBe(true);
     }
     expect(keysOf('client').size).toBe(0);
+  });
+
+  it('solo el Recepcionista, el Gerente y el Veterinario actualizan pacientes (HU-08)', () => {
+    const withUpdate = ROLES.filter((role) => role.name !== 'superadmin' && keysOf(role.name).has('pets:update')).map((role) => role.name);
+    expect(withUpdate.sort()).toEqual(['manager', 'receptionist', 'veterinarian']);
+    expect(keysOf('veterinary_technician').has('pets:read')).toBe(true);
   });
 });

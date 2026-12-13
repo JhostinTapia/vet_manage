@@ -4,6 +4,12 @@ enum RoleCategory {
   CLIENT
 }
 
+// Tipo de identificación de una persona (HU-01): cédula de 10 dígitos o RUC de 13.
+enum IdentificationType {
+  CEDULA
+  RUC
+}
+
 // Estado de un registro: activo, inactivo o dado de baja.
 enum RecordStatus {
   ACTIVE
@@ -13,11 +19,14 @@ enum RecordStatus {
 
 model Person {
   id             String   @id @default(uuid()) @db.Uuid
-  identification String   @unique @db.VarChar(10)
+  identificationType IdentificationType @default(CEDULA) @map("identification_type")
+  identification String   @unique @db.VarChar(13)
   firstName      String   @map("first_name") @db.VarChar(100)
   lastName       String   @map("last_name") @db.VarChar(100)
   email          String   @unique @db.VarChar(255)
   phone          String?  @db.VarChar(20)
+  // Código de país del teléfono de contacto de los clientes (HU-01, HU-02), por ejemplo +593.
+  phoneCountryCode String? @map("phone_country_code") @db.VarChar(4)
   address        String?  @map("address") @db.VarChar(255)
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
@@ -73,23 +82,32 @@ model User {
   createdRoles      Role[]        @relation("RoleCreatedBy")
   assignedUserRoles UserRole[]    @relation("UserRoleAssignedBy")
   auditLogs         AuditLog[]
+  inventoryMovements InventoryMovement[]
+  purchaseOrderReceipts PurchaseOrderReceipt[]
+  productReturns     ProductReturn[]
   deactivatedClients Client[]     @relation("ClientDeactivatedBy")
+  deactivatedPatients Patient[]   @relation("PatientDeactivatedBy")
+  clinicalHistoriesCreated ClinicalHistory[] @relation("ClinicalHistoryCreatedBy")
+  clinicalHistoryCorrectionsCreated ClinicalHistoryCorrection[] @relation("ClinicalHistoryCorrectionCreatedBy")
 
   // agendamiento de Citas
-  horariosBase           HorarioBase[]      @relation("HorarioBaseVeterinario")
-  bloqueosVeterinario    BloqueoHorario[]   @relation("BloqueoHorarioVeterinario")
-  bloqueosRegistrados    BloqueoHorario[]   @relation("BloqueoHorarioRegistradoPor")
-  bloqueosEliminados     BloqueoHorario[]   @relation("BloqueoHorarioEliminadoPor")
-  citasComoVeterinario   Cita[]             @relation("CitaVeterinario")
-  citasRegistradas       Cita[]             @relation("CitaRegistradaPor")
-  cambiosEstadoCita      CambioEstadoCita[] @relation("CambioEstadoCitaRealizadoPor")
-  reprogramaciones       Reprogramacion[]   @relation("ReprogramacionRealizadaPor")
-  pagosRegistrados       Pago[]             @relation("PagoRegistradoPor")
-  reembolsosAutorizados  OrdenReembolso[]   @relation("OrdenReembolsoAutorizadaPor")
-  devolucionesRealizadas Devolucion[]       @relation("DevolucionRealizadaPor")
-  ofertasTurno           OfertaTurno[]      @relation("OfertaTurnoVeterinario")
-  historialTarifas       HistorialTarifa[]  @relation("HistorialTarifaRealizadoPor")
-  notifications          Notification[]
+  horariosBase            HorarioBase[]    @relation("HorarioBaseVeterinario")
+  bloqueosVeterinario     BloqueoHorario[] @relation("BloqueoHorarioVeterinario")
+  bloqueosRegistrados     BloqueoHorario[] @relation("BloqueoHorarioRegistradoPor")
+  bloqueosEliminados      BloqueoHorario[] @relation("BloqueoHorarioEliminadoPor")
+  citasComoVeterinario    Cita[]           @relation("CitaVeterinario")
+  citasRegistradas        Cita[]           @relation("CitaRegistradaPor")
+  notifications     Notification[]
+  cambiosEstadoCitaRealizados CambioEstadoCita[] @relation("CambioEstadoCitaRealizadoPor")
+  reprogramacionesRealizadas Reprogramacion[] @relation("ReprogramacionRealizadaPor")
+  pagosRegistrados Pago[] @relation("PagoRegistradoPor")
+  ordenesReembolsoAutorizadas OrdenReembolso[] @relation("OrdenReembolsoAutorizadaPor")
+  devolucionesRealizadas Devolucion[] @relation("DevolucionRealizadaPor")
+  ofertasTurnoVeterinario OfertaTurno[] @relation("OfertaTurnoVeterinario")
+  vaccinationsApplied Vaccination[] @relation("VaccinationAppliedBy")
+  vaccinationsVoided Vaccination[] @relation("VaccinationVoidedBy")
+  vaccinationChangesMade VaccinationChange[] @relation("VaccinationChangeChangedBy")
+  historialTarifas HistorialTarifa[] @relation("HistorialTarifaRealizadoPor")
 
   @@index([status])
   @@map("users")

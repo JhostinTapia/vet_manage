@@ -15,7 +15,12 @@ function build(isActive = true) {
   };
   const tx = { species: { findUnique: vi.fn().mockResolvedValue(existing) } };
   const speciesRepository = {
-    updateStatus: vi.fn(async (id: string, value: boolean) => ({ ...existing, id, isActive: value, updatedAt: new Date() })),
+    updateStatusIfCurrent: vi.fn(async (id: string, _current: boolean, value: boolean) => ({
+      ...existing,
+      id,
+      isActive: value,
+      updatedAt: new Date(),
+    })),
   };
   const prisma = { $transaction: vi.fn(async (run: (client: typeof tx) => Promise<unknown>) => run(tx)) };
   const audit = { record: vi.fn(async () => undefined) };
@@ -31,7 +36,7 @@ describe('ChangeSpeciesStatusService (HU-15)', () => {
 
     expect(result.message).toBe('Especie inactivada correctamente');
     expect(result.species).toMatchObject({ id: 'sp-1', name: 'Canino', isActive: false });
-    expect(speciesRepository.updateStatus).toHaveBeenCalledWith('sp-1', false, tx);
+    expect(speciesRepository.updateStatusIfCurrent).toHaveBeenCalledWith('sp-1', true, false, tx);
     expect(audit.record).toHaveBeenCalledWith(tx, {
       actorId: 'u-vet',
       action: 'Inactivar',
@@ -49,7 +54,7 @@ describe('ChangeSpeciesStatusService (HU-15)', () => {
 
     expect(result.message).toBe('Especie activada correctamente');
     expect(result.species.isActive).toBe(true);
-    expect(speciesRepository.updateStatus).toHaveBeenCalledWith('sp-1', true, tx);
+    expect(speciesRepository.updateStatusIfCurrent).toHaveBeenCalledWith('sp-1', false, true, tx);
     expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
       action: 'Activar',
       previousValue: { status: 'Inactiva' },
@@ -57,18 +62,40 @@ describe('ChangeSpeciesStatusService (HU-15)', () => {
     }));
   });
 
-  it.each([[true, SPECIES_STATUS_MESSAGES.activated], [false, SPECIES_STATUS_MESSAGES.inactivated]])(
-    'no escribe ni audita si la especie ya tiene isActive=%s',
-    async (isActive, message) => {
-      const { service, speciesRepository, audit, existing } = build(isActive);
+  it.each([
+    [true, SPECIES_STATUS_MESSAGES.alreadyActive, 'SPECIES_ALREADY_ACTIVE'],
+    [false, SPECIES_STATUS_MESSAGES.alreadyInactive, 'SPECIES_ALREADY_INACTIVE'],
+  ])(
+    'rechaza con 409 sin escribir ni auditar si la especie ya tiene isActive=%s',
+    async (isActive, message, code) => {
+      const { service, speciesRepository, audit } = build(isActive);
 
-      const result = await service.execute('sp-1', isActive, 'u-vet');
-
-      expect(result).toEqual({ message, species: existing });
-      expect(speciesRepository.updateStatus).not.toHaveBeenCalled();
+      await expect(service.execute('sp-1', isActive, 'u-vet')).rejects.toMatchObject({ statusCode: 409, message, code });
+      expect(speciesRepository.updateStatusIfCurrent).not.toHaveBeenCalled();
       expect(audit.record).not.toHaveBeenCalled();
     },
   );
+
+  it('una pareja concurrente de activaciones produce un éxito, un 409 y una sola auditoría', async () => {
+    let currentIsActive = false;
+    const { service, speciesRepository, audit, existing } = build(false);
+    speciesRepository.updateStatusIfCurrent.mockImplementation(
+      async (_id: string, expected: boolean, target: boolean) => {
+        if (currentIsActive !== expected) return null;
+        currentIsActive = target;
+        return { ...existing, isActive: target };
+      },
+    );
+
+    const results = await Promise.all([
+      service.execute('sp-1', true, 'u-vet').then(() => null, (error: unknown) => error),
+      service.execute('sp-1', true, 'u-vet').then(() => null, (error: unknown) => error),
+    ]);
+
+    expect(results.filter((result) => result === null)).toHaveLength(1);
+    expect(results.find((result) => result !== null)).toMatchObject({ statusCode: 409 });
+    expect(audit.record).toHaveBeenCalledTimes(1);
+  });
 
   it('responde 404 si la especie no existe', async () => {
     const { service, speciesRepository, audit, tx } = build();
@@ -78,7 +105,7 @@ describe('ChangeSpeciesStatusService (HU-15)', () => {
       statusCode: 404,
       message: 'Especie no encontrada',
     });
-    expect(speciesRepository.updateStatus).not.toHaveBeenCalled();
+    expect(speciesRepository.updateStatusIfCurrent).not.toHaveBeenCalled();
     expect(audit.record).not.toHaveBeenCalled();
   });
 });

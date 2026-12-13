@@ -186,12 +186,16 @@ describe('Activar e inactivar especie (e2e, HU-15)', () => {
     expect(logs[0]).toMatchObject({ action: 'Activar', previousValue: { status: 'Inactiva' }, newValue: { status: 'Activa' } });
   });
 
-  it.each([true, false])('responde con éxito sin auditar si la especie ya tiene isActive=%s', async (isActive) => {
+  it.each([
+    [true, 'La especie ya está activa', 'SPECIES_ALREADY_ACTIVE'],
+    [false, 'La especie ya está inactiva', 'SPECIES_ALREADY_INACTIVE'],
+  ])('rechaza la transición redundante sin auditar si la especie ya tiene isActive=%s (409, CP-195)', async (isActive, message, code) => {
     const species = await createSpecies(isActive);
 
-    const response = await changeStatus(species.id, { isActive }).expect(200);
+    const response = await changeStatus(species.id, { isActive }).expect(409);
 
-    expect(response.body.data.isActive).toBe(isActive);
+    expect(response.body).toMatchObject({ success: false, message, code });
+    expect(await isActiveOf(species.id)).toBe(isActive);
     expect(await auditOf(species.name)).toHaveLength(0);
   });
 

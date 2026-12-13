@@ -59,7 +59,12 @@ export class BranchRepository {
 
   findActiveServices() {
     return this.prisma.servicio.findMany({
-      where: { estado: true },
+      // Un servicio está disponible si está activo y, cuando representa un
+      // procedimiento del catálogo, ese procedimiento también está activo.
+      where: {
+        estado: true,
+        OR: [{ procedureId: null }, { procedure: { isActive: true } }],
+      },
       orderBy: { nombre: 'asc' },
       select: { id: true, nombre: true, descripcion: true, duracionMaximaMin: true },
     });

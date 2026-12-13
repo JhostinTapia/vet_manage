@@ -1,0 +1,12 @@
+.procedures-page__toolbar-copy p { margin: 5px 0 0; color: #99a4b0; font-size: 11px; }
+.procedure-option { display: flex; align-items: center; gap: 9px; margin: 16px 0; }
+.procedure-option input { width: auto; }
+.procedure-supplies { margin-top: 20px; padding-top: 16px; border-top: 1px solid #e6e9ed; }
+.procedure-supplies h4, .procedure-supply-selected h5 { margin: 0 0 12px; }
+.procedure-supplies h4 small { color: #99a4b0; font-size: 11px; font-weight: 400; }
+.procedure-supply-results, .procedure-supply-selected { margin: 12px 0 0; padding: 0; }
+.procedure-supply-results { list-style: none; }
+.procedure-supply-results li, .procedure-supply-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #edf0f2; }
+.procedure-supply-results small { display: block; color: #99a4b0; }
+.procedure-supply-row label { display: flex; align-items: center; gap: 8px; }
+.procedure-supply-row label input { width: 82px; }

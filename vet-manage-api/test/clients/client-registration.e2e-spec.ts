@@ -59,12 +59,14 @@ describe('POST /clients (e2e)', () => {
 
   function body(overrides: Record<string, unknown> = {}) {
     return {
+      identificationType: 'CEDULA',
       identification: newIdentification(),
       firstName: 'María',
       lastName: 'López',
       email: newEmail(),
+      phoneCountryCode: '+593',
       phone: '0999999999',
-      address: '',
+      address: 'Av. Principal 123',
       ...overrides,
     };
   }
@@ -185,18 +187,20 @@ describe('POST /clients (e2e)', () => {
     await app.close();
   });
 
-  it('registra un cliente con teléfono obligatorio, dirección vacía y el mensaje contractual', async () => {
+  it('registra un cliente con código de país, teléfono y dirección, y el mensaje contractual', async () => {
     const { payload, response } = await registerAs('receptionist');
 
     expect(response.status).toBe(201);
     expect(response.body.message).toBe('Cliente registrado exitosamente');
     expect(response.body.data).toMatchObject({
+      identificationType: 'CEDULA',
       identification: payload.identification,
       firstName: 'María',
       lastName: 'López',
       email: payload.email,
+      phoneCountryCode: '+593',
       phone: '0999999999',
-      address: null,
+      address: 'Av. Principal 123',
       status: 'ACTIVE',
       existingPerson: false,
       passwordAssigned: true,
@@ -256,7 +260,7 @@ describe('POST /clients (e2e)', () => {
 
     expect(duplicate.response.status).toBe(409);
     expect(duplicate.response.body).toMatchObject({
-      message: 'Número de cédula ya registrado',
+      message: 'Número de identificación ya registrado',
       code: 'CLIENT_IDENTIFICATION_TAKEN',
     });
     const stored = await prisma.client.findUniqueOrThrow({
@@ -319,7 +323,7 @@ describe('POST /clients (e2e)', () => {
       lastName: 'Apellido Nuevo',
       email: newEmail(),
       phone: '0999999997',
-      address: '',
+      address: 'Dirección nueva',
     });
     const response = await post('/clients', payload, tokens.get('receptionist') ?? null);
 
@@ -348,7 +352,8 @@ describe('POST /clients (e2e)', () => {
       lastName: realSnapshot.lastName,
       email: realSnapshot.email,
       phone: realSnapshot.phone,
-      address: realSnapshot.address,
+      // Solo completa la dirección si la persona no tenía una.
+      address: realSnapshot.address ?? 'Dirección nueva',
     });
     expect(after.user?.userRoles.some((assignment) => assignment.roleId === clientRoleId)).toBe(true);
     expect(after.client?.status).toBe('ACTIVE');
@@ -357,18 +362,39 @@ describe('POST /clients (e2e)', () => {
 
   it('valora los mensajes exactos de campos obligatorios, cédula, correo y teléfono', async () => {
     const missing = await registerAs('receptionist', {
+      identificationType: '',
       identification: '',
       firstName: '',
       lastName: '',
       email: '',
+      phoneCountryCode: '',
       phone: '',
+      address: '',
     });
     expect(missing.response.status).toBe(400);
     expect(missing.response.body).toMatchObject({
       message: 'Por favor, complete todos los campos obligatorios',
       code: 'CLIENT_MISSING_FIELDS',
-      errors: ['identification', 'firstName', 'lastName', 'email', 'phone'],
+      errors: ['identificationType', 'identification', 'firstName', 'lastName', 'email', 'phoneCountryCode', 'phone', 'address'],
     });
+
+    const missingAddress = await registerAs('receptionist', { address: ' ' });
+    expect(missingAddress.response.status).toBe(400);
+    expect(missingAddress.response.body).toMatchObject({ message: 'La dirección es obligatoria', code: 'CLIENT_ADDRESS_REQUIRED', errors: ['address'] });
+
+    const invalidRuc = await registerAs('receptionist', { identificationType: 'RUC', identification: '1710034065000' });
+    expect(invalidRuc.response.status).toBe(400);
+    expect(invalidRuc.response.body).toMatchObject({ message: 'Número de RUC no válido', code: 'CLIENT_INVALID_RUC', errors: ['identification'] });
+
+    for (const [firstName, lastName, errors] of [['Al', 'López', ['firstName']], ['María', 'Li', ['lastName']]] as const) {
+      const shortName = await registerAs('receptionist', { firstName, lastName });
+      expect(shortName.response.status).toBe(400);
+      expect(shortName.response.body).toMatchObject({
+        message: 'El primer nombre y el primer apellido deben tener entre 3 y 100 caracteres',
+        code: 'CLIENT_INVALID_NAME',
+        errors,
+      });
+    }
 
     const invalidIdentification = await registerAs('receptionist', { identification: '11045' });
     expect(invalidIdentification.response.status).toBe(400);
@@ -381,20 +407,24 @@ describe('POST /clients (e2e)', () => {
     const invalidEmail = await registerAs('receptionist', { email: 'ana@' });
     expect(invalidEmail.response.status).toBe(400);
     expect(invalidEmail.response.body).toMatchObject({
-      message: 'Por favor, ingrese un correo y número de teléfono válido',
+      message: 'Por favor, ingrese un correo electrónico válido',
       code: 'CLIENT_INVALID_EMAIL',
       errors: ['email'],
     });
 
-    for (const phone of ['099123456', '09912345678', '0123456789', '+593991234567', '12ab']) {
+    for (const phone of ['099123', '0991234567890', '099-123-4567', '+593991234567', '12ab']) {
       const invalidPhone = await registerAs('receptionist', { phone });
       expect(invalidPhone.response.status).toBe(400);
       expect(invalidPhone.response.body).toMatchObject({
-        message: 'Por favor, ingrese un correo y número de teléfono válido',
+        message: 'Por favor, ingrese un teléfono de contacto válido',
         code: 'CLIENT_INVALID_PHONE',
         errors: ['phone'],
       });
     }
+
+    const invalidCode = await registerAs('receptionist', { phoneCountryCode: '5933' });
+    expect(invalidCode.response.status).toBe(400);
+    expect(invalidCode.response.body).toMatchObject({ code: 'CLIENT_INVALID_PHONE', errors: ['phoneCountryCode'] });
   });
 
   it('acepta una dirección de 255 caracteres y rechaza una de 256', async () => {

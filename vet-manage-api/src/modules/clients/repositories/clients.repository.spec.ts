@@ -32,12 +32,17 @@ const clientRecord = (): ClientWithPerson => ({
   id: 'c1',
   personId: 'p1',
   status: 'ACTIVE',
+  deactivatedAt: null,
+  deactivationReason: null,
+  deactivatedBy: null,
   createdAt: new Date('2026-11-19T12:00:00.000Z'),
   person: {
+    identificationType: 'CEDULA' as const,
     identification: '1710034065',
     firstName: 'María',
     lastName: 'López',
     email: 'maria@example.com',
+    phoneCountryCode: '+593',
     phone: '0991234567',
     address: 'Av. Principal 123',
     user: {

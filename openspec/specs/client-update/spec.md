@@ -2,52 +2,66 @@
 
 ## Purpose
 
-Actualización de los datos de contacto de un cliente en la API (`PATCH /api/v1/clients/:clientId`, HU-02): validación igual al registro, cédula inmutable, correo del personal protegido, rechazo de clientes dados de baja, auditoría y permiso `clients:update`.
+Actualización de los datos de contacto de un cliente en la API (`PATCH /api/v1/clients/:clientId`, HU-02): validación igual al registro, tipo y número de identificación inmutables, correo del personal protegido, rechazo de clientes dados de baja, auditoría y permiso `clients:update`.
 
 ## Requirements
 ### Requirement: Actualizar los datos de contacto de un cliente
-El sistema SHALL permitir a un usuario autenticado con el permiso `clients:update` (Recepcionista, Gerente o Veterinario) actualizar el primer nombre, el primer apellido, el correo, el teléfono y la dirección de un cliente mediante `PATCH /api/v1/clients/:clientId`. El sistema MUST guardar los cambios en los datos de la persona del cliente y conservar su estado, sus mascotas y sus historiales clínicos.
+El sistema SHALL permitir a un usuario autenticado con el permiso `clients:update` (Recepcionista, Gerente o Veterinario) actualizar el primer nombre, el primer apellido, el correo, el código de país, el teléfono y la dirección de un cliente mediante `PATCH /api/v1/clients/:clientId`. El sistema MUST guardar los cambios en los datos de la persona del cliente y conservar su estado, sus mascotas y sus historiales clínicos.
 
 #### Scenario: Actualización exitosa de los datos del cliente
-- **WHEN** una Recepcionista envía `PATCH /api/v1/clients/:clientId` para un cliente `ACTIVE` con primer nombre, primer apellido, teléfono de 10 dígitos que empieza en `09`, correo válido y dirección
+- **WHEN** una Recepcionista envía `PATCH /api/v1/clients/:clientId` para un cliente `ACTIVE` con primer nombre y primer apellido de 3 a 100 caracteres, código de país `+593`, teléfono de 7 a 12 dígitos, correo válido y dirección
 - **THEN** el sistema guarda los datos nuevos
-- **AND** responde HTTP `200` con el cliente actualizado (`id`, `identification`, `firstName`, `lastName`, `email`, `phone`, `address`, `status`) y el mensaje `"Datos actualizados correctamente"`
+- **AND** responde HTTP `200` con el cliente actualizado (`id`, `identificationType`, `identification`, `firstName`, `lastName`, `email`, `phoneCountryCode`, `phone`, `address`, `status`) y el mensaje `"Datos actualizados correctamente"`
 
 #### Scenario: Actualización de un cliente inactivo
 - **WHEN** un usuario autorizado actualiza los datos de un cliente `INACTIVE`
 - **THEN** el sistema guarda los datos nuevos y el cliente sigue `INACTIVE`
 
-#### Scenario: Dirección opcional
-- **WHEN** un usuario autorizado envía la dirección vacía o sin ella
-- **THEN** el sistema guarda el cliente sin dirección
+#### Scenario: Cambio del código de país
+- **WHEN** un usuario autorizado cambia el código de país de `+593` a `+57` y el teléfono a `3001234567`
+- **THEN** el sistema guarda el código de país junto con el teléfono
 
 #### Scenario: Envío sin cambios
 - **WHEN** un usuario autorizado envía los mismos datos que ya tiene el cliente
 - **THEN** el sistema responde HTTP `200` con `"Datos actualizados correctamente"` sin registrar una acción en la auditoría
 
-### Requirement: Mantener la cédula inmutable
-El sistema SHALL conservar sin cambios el número de cédula del cliente al actualizarlo; la cédula MUST NOT formar parte de los datos editables.
+### Requirement: Mantener inmutables el tipo y el número de identificación
+El sistema SHALL conservar sin cambios el tipo (`CEDULA` o `RUC`) y el número de identificación del cliente al actualizarlo; MUST NOT formar parte de los datos editables.
 
-#### Scenario: Se envía una cédula distinta
-- **WHEN** un usuario autorizado envía `PATCH /api/v1/clients/:clientId` con un campo `identification` distinto al registrado
-- **THEN** el sistema ignora ese campo, actualiza los demás datos y la cédula del cliente no cambia
+#### Scenario: Se envía otra identificación
+- **WHEN** un usuario autorizado envía `PATCH /api/v1/clients/:clientId` con `identificationType` o `identification` distintos a los registrados
+- **THEN** el sistema ignora esos campos, actualiza los demás datos y la identificación del cliente no cambia
 
 ### Requirement: Validar los datos del cliente al actualizar
-El sistema SHALL aplicar las mismas reglas y mensajes del registro de clientes (HU-01): primer nombre, primer apellido, correo y teléfono son obligatorios; el correo MUST tener formato válido y hasta 255 caracteres; el teléfono MUST tener 10 dígitos y empezar en `09`; los nombres MUST tener hasta 100 caracteres; la dirección MUST tener hasta 255 caracteres. Las respuestas de error MUST indicar los campos rechazados para que el formulario los resalte.
+El sistema SHALL aplicar las mismas reglas y mensajes del registro de clientes (HU-01): primer nombre, primer apellido, código de país, teléfono, correo y dirección son obligatorios; el correo MUST tener formato válido y hasta 255 caracteres; el código de país MUST ser `+` seguido de 1 a 3 dígitos; el teléfono MUST tener solo dígitos, de 7 a 12; el primer nombre y el primer apellido MUST tener de 3 a 100 caracteres; la dirección MUST tener hasta 255 caracteres. Las respuestas de error MUST indicar los campos rechazados para que el formulario los resalte.
 
 #### Scenario: Campos obligatorios vacíos
-- **WHEN** un usuario autorizado envía vacío o ausente uno o más de primer nombre, primer apellido, teléfono o correo
+- **WHEN** un usuario autorizado envía vacío o ausente uno o más de primer nombre, primer apellido, código de país, teléfono, correo o dirección
 - **THEN** el sistema no actualiza el cliente
 - **AND** responde HTTP `400` con `"Por favor, complete todos los campos obligatorios"` y la lista de campos vacíos
 
-#### Scenario: Correo o teléfono con formato inválido
-- **WHEN** un usuario autorizado envía el correo `"carlos@"` o el teléfono `"0991"`
+#### Scenario: Solo falta la dirección
+- **WHEN** un usuario autorizado envía todos los datos válidos excepto la dirección, que llega vacía
+- **THEN** el sistema responde HTTP `400` con `"La dirección es obligatoria"` indicando el campo `address`
+
+#### Scenario: Correo con formato inválido
+- **WHEN** un usuario autorizado envía el correo `"carlos@"`
 - **THEN** el sistema no actualiza el cliente
-- **AND** responde HTTP `400` con `"Por favor, ingrese un correo y número de teléfono válido"` indicando el campo rechazado
+- **AND** responde HTTP `400` con `"Por favor, ingrese un correo electrónico válido"` indicando el campo `email`
+
+#### Scenario: Código de país o teléfono inválidos
+- **WHEN** un usuario autorizado envía el código de país `"593"` (sin `+`) o el teléfono `"099123"` (menos de 7 dígitos), con letras o con símbolos
+- **THEN** el sistema no actualiza el cliente
+- **AND** responde HTTP `400` con `"Por favor, ingrese un teléfono de contacto válido"` indicando los campos rechazados (`phoneCountryCode`, `phone`)
+
+#### Scenario: Primer nombre o primer apellido de menos de 3 caracteres (CP-178)
+- **WHEN** un usuario autorizado envía el primer nombre `"Al"` o el primer apellido `"Li"`
+- **THEN** el sistema no actualiza el cliente
+- **AND** responde HTTP `400` con `"El primer nombre y el primer apellido deben tener entre 3 y 100 caracteres"` indicando el campo rechazado
 
 #### Scenario: Nombres o dirección demasiado largos
 - **WHEN** un usuario autorizado envía un nombre o apellido de más de 100 caracteres, o una dirección de más de 255
-- **THEN** el sistema responde HTTP `400` con `"Los nombres y apellidos no pueden superar 100 caracteres"` o `"Dirección no válida"` según el campo
+- **THEN** el sistema responde HTTP `400` con `"El primer nombre y el primer apellido deben tener entre 3 y 100 caracteres"` o `"Dirección no válida"` según el campo
 
 #### Scenario: Correo registrado por otra persona
 - **WHEN** un usuario autorizado cambia el correo del cliente a uno que ya pertenece a otra persona, sin distinguir mayúsculas
@@ -82,7 +96,7 @@ El sistema SHALL rechazar la actualización cuando el cliente no existe o está 
 - **THEN** el sistema responde HTTP `409` con `"No se puede actualizar un cliente dado de baja"` y no cambia sus datos
 
 ### Requirement: Registrar la actualización en la auditoría
-El sistema SHALL registrar en la auditoría, dentro de la misma transacción, cada actualización que cambie al menos un dato, con la acción `Actualizar`, el módulo `Clientes`, el registro afectado (cédula y nombre completo), y el valor anterior y el nuevo solo de los campos cambiados. Si la actualización falla, MUST NOT registrarse.
+El sistema SHALL registrar en la auditoría, dentro de la misma transacción, cada actualización que cambie al menos un dato, con la acción `Actualizar`, el módulo `Clientes`, el registro afectado (número de identificación y nombre completo), y el valor anterior y el nuevo solo de los campos cambiados. Si la actualización falla, MUST NOT registrarse.
 
 #### Scenario: Auditoría de un cambio de teléfono
 - **WHEN** un usuario autorizado cambia el teléfono de `"0991111111"` a `"0992222222"`

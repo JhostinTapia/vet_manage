@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { IdCardIcon, InfoIcon, MailIcon, PhoneIcon, UserIcon } from '../../../common/components/icons';
+import { IdCardIcon, InfoIcon, MailIcon, UserIcon } from '../../../common/components/icons';
 import {
-  buildUserUpdateInput, describeApiError, MISSING_FIELDS, sanitizePhone, toEditForm, USER_FIELD_LIMITS, validateUserUpdate,
+  buildUserUpdateInput, describeApiError, MISSING_FIELDS, toEditForm, USER_FIELD_LIMITS, validateUserUpdate,
 } from '../form-rules';
 import type { EditForm, FieldErrors } from '../form-rules';
 import type { UpdateUserInput, UserDetail } from '../types';
 import { UserField as Field } from './user-field';
+import { UserPhoneField } from './user-phone-field';
 import '../pages/user-register-page.css';
 import './user-edit-modal.css';
 
@@ -39,9 +40,9 @@ export function UserEditModal({ user, readOnly = false, onSubmit, onClose }: Use
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [saving, onClose]);
 
-  function update(field: keyof EditForm, value: string) {
+  function update(field: keyof EditForm, value: string, errorField: keyof FieldErrors = field as keyof FieldErrors) {
     setForm((current) => ({ ...current, [field]: value }));
-    setErrors((current) => ({ ...current, [field]: undefined }));
+    setErrors((current) => ({ ...current, [errorField]: undefined }));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -108,11 +109,9 @@ export function UserEditModal({ user, readOnly = false, onSubmit, onClose }: Use
               <Field label="Cédula" hint={readOnly ? undefined : 'La cédula no se puede modificar'} icon={<IdCardIcon size={16} />}>
                 <input value={user.identification} disabled readOnly />
               </Field>
-              <Field label="Teléfono" hint={readOnly ? undefined : 'Opcional'} error={errors.phone} icon={<PhoneIcon size={16} />}>
-                <input type="tel" inputMode="tel" value={form.phone} maxLength={USER_FIELD_LIMITS.phone} placeholder={readOnly ? '' : '0991234567'}
-                  autoComplete="off" disabled={locked} aria-invalid={Boolean(errors.phone)}
-                  onChange={(event) => update('phone', sanitizePhone(event.target.value))} />
-              </Field>
+              <UserPhoneField code={form.phoneCode} number={form.phone} required={!readOnly} error={errors.phone}
+                disabled={locked} placeholder={readOnly ? '' : undefined}
+                onCodeChange={(value) => update('phoneCode', value, 'phone')} onNumberChange={(value) => update('phone', value)} />
               <Field label="Nombres" required={!readOnly} error={errors.firstName} icon={<UserIcon size={16} />}>
                 <input value={form.firstName} maxLength={USER_FIELD_LIMITS.name} disabled={locked} aria-invalid={Boolean(errors.firstName)}
                   onChange={(event) => update('firstName', event.target.value)} />

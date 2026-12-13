@@ -3,18 +3,8 @@ import { useAuth } from '../../auth/auth-context';
 import { BreedsPage } from '../../pets/pages/breeds-page';
 import { SpeciesPage } from '../../pets/pages/species-page';
 import { CATALOG_TABS, type CatalogTab } from '../catalog-tabs';
-
-function ComingSoonCatalog({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="catalog-card">
-      <div className="empty-state">
-        <strong>{title}</strong>
-        <span>{description}</span>
-        <span>Este catálogo estará disponible próximamente.</span>
-      </div>
-    </div>
-  );
-}
+import { ProcedureTypesPage } from '../procedure-types-page';
+import { ProceduresPage } from '../procedures-page';
 
 export function CatalogsPage() {
   const { hasPermission } = useAuth();
@@ -29,7 +19,7 @@ export function CatalogsPage() {
         <div>
           <span className="eyebrow">Configuración</span>
           <h2>Catálogos</h2>
-          <p>Administra las especies, razas y tipos de procedimiento clínico de la clínica.</p>
+          <p>Administra las especies, razas, tipos y procedimientos clínicos de la clínica.</p>
         </div>
       </div>
 
@@ -57,12 +47,8 @@ export function CatalogsPage() {
       >
         {activeTab === 'species' && <SpeciesPage />}
         {activeTab === 'breeds' && <BreedsPage />}
-        {activeTab === 'procedures' && (
-          <ComingSoonCatalog
-            title="Tipos de procedimiento clínico"
-            description="Aquí se clasificarán los procedimientos que se realizan durante la atención veterinaria."
-          />
-        )}
+        {activeTab === 'procedure-types' && <ProcedureTypesPage />}
+        {activeTab === 'procedures' && <ProceduresPage />}
       </div>
     </section>
   );

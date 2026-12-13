@@ -7,10 +7,23 @@ export const USER_CONTACT_MESSAGES = {
   invalidFormat: 'Formato no válido',
 } as const;
 
-// Mismo formato de teléfono que el registro de usuarios (HU-51).
-const PHONE_PATTERN = /^\+?\d{7,15}$/;
+const NAME_MIN = 2;
 const NAME_MAX = 100;
 const EMAIL_MAX = 255;
+
+// Teléfono del personal (HU-51 y HU-53): nacional de 10 dígitos que empieza por 0, o internacional con "+",
+// código de país y número (8 a 15 dígitos, E.164). Se aceptan espacios, guiones, paréntesis y puntos como separadores.
+const NATIONAL_PHONE = /^0\d{9}$/;
+const INTERNATIONAL_PHONE = /^\+[1-9]\d{7,14}$/;
+const PHONE_SEPARATORS = /[\s\-().]/g;
+
+// Devuelve el teléfono sin separadores, null si llega vacío, o undefined si el formato no es válido.
+export function normalizeUserPhone(value: unknown): string | null | undefined {
+  const raw = text(value);
+  if (!raw) return null;
+  const number = raw.replace(PHONE_SEPARATORS, '');
+  return NATIONAL_PHONE.test(number) || INTERNATIONAL_PHONE.test(number) ? number : undefined;
+}
 
 export type UserContactInput = {
   firstName?: unknown;
@@ -28,14 +41,14 @@ export type UserContact = {
 
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
-// Normaliza (sin espacios, correo en minúsculas, teléfono vacío como null) y valida; lanza ApiException con los campos rechazados.
+// Normaliza (sin espacios, correo en minúsculas, teléfono sin separadores) y valida; todos los campos son obligatorios; lanza ApiException con los campos rechazados.
 export function validateUserContact(input: UserContactInput): UserContact {
   const firstName = text(input.firstName);
   const lastName = text(input.lastName);
   const email = text(input.email).toLowerCase();
-  const phone = text(input.phone) || null;
+  const phone = normalizeUserPhone(input.phone);
 
-  const missing = [!firstName && 'firstName', !lastName && 'lastName', !email && 'email']
+  const missing = [!firstName && 'firstName', !lastName && 'lastName', !email && 'email', phone === null && 'phone']
     .filter((field): field is string => Boolean(field));
   if (missing.length > 0) {
     throw new ApiException(USER_CONTACT_MESSAGES.missing, 400, missing, 'USER_MISSING_FIELDS');
@@ -44,13 +57,14 @@ export function validateUserContact(input: UserContactInput): UserContact {
   if (email.length > EMAIL_MAX || !isEmail(email)) {
     throw new ApiException(USER_CONTACT_MESSAGES.invalidFormat, 400, ['email'], 'USER_INVALID_EMAIL');
   }
-  if (phone && !PHONE_PATTERN.test(phone)) {
+  if (phone === undefined) {
     throw new ApiException(USER_CONTACT_MESSAGES.invalidFormat, 400, ['phone'], 'USER_INVALID_PHONE');
   }
-  const longNames = [firstName.length > NAME_MAX && 'firstName', lastName.length > NAME_MAX && 'lastName']
+  const outOfRange = (name: string) => name.length < NAME_MIN || name.length > NAME_MAX;
+  const invalidNames = [outOfRange(firstName) && 'firstName', outOfRange(lastName) && 'lastName']
     .filter((field): field is string => Boolean(field));
-  if (longNames.length > 0) {
-    throw new ApiException(USER_CONTACT_MESSAGES.invalidFormat, 400, longNames, 'USER_INVALID_NAME');
+  if (invalidNames.length > 0) {
+    throw new ApiException(USER_CONTACT_MESSAGES.invalidFormat, 400, invalidNames, 'USER_INVALID_NAME');
   }
 
   return { firstName, lastName, email, phone };

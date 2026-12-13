@@ -33,10 +33,12 @@ const validAppointment = {
   client: {
     id: 'client-1',
     personId: 'person-1',
+    identificationType: 'CEDULA' as const,
     identification: '1100000000',
     firstName: 'María',
     lastName: 'López',
     email: 'maria@example.test',
+    phoneCountryCode: null,
     phone: null,
     address: null,
     status: 'ACTIVE' as const,

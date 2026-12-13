@@ -1,0 +1,118 @@
+.promotion-form {
+  overflow: hidden;
+}
+
+.promotion-form__fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.promotion-form__hint {
+  margin: 14px 0 0;
+  color: #74808d;
+  font-size: 12px;
+}
+
+.promotion-form__load-error,
+.promotion-history__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  color: #a8444c;
+  font-size: 12px;
+}
+
+.promotion-lot-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid #e8edf1;
+  border-radius: 11px;
+  background: #fbfcfd;
+}
+
+.promotion-lot-summary > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.promotion-lot-summary span {
+  color: #8a96a3;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.promotion-lot-summary strong {
+  overflow-wrap: anywhere;
+  color: #26323d;
+  font-size: 12px;
+}
+
+.promotion-form__error {
+  margin: 0;
+  padding: 14px 24px 0;
+  color: #c95e65;
+  font-size: 12px;
+}
+
+.promotion-form .form-actions {
+  justify-content: flex-end;
+}
+
+.promotion-history {
+  overflow: hidden;
+  margin-top: 20px;
+}
+
+.promotion-history > .catalog-card__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+}
+
+.promotion-history .catalog-card__heading h3 {
+  margin: 5px 0 0;
+  color: #26323d;
+  font-size: 16px;
+}
+
+.promotion-history__table {
+  min-width: 580px;
+}
+
+@media (max-width: 760px) {
+  .promotion-lot-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .promotion-form__load-error,
+  .promotion-history__error {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .promotion-lot-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .promotion-form__error {
+    padding: 14px 18px 0;
+  }
+
+  .promotion-history > .catalog-card__heading {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 18px;
+  }
+}

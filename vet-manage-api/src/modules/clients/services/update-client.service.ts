@@ -5,7 +5,7 @@ import { AUDIT_ACTIONS, AUDIT_MODULES } from '../../audit/audit.catalog.js';
 import { describePerson } from '../../audit/describe-person.js';
 import { AuditService } from '../../audit/services/audit.service.js';
 import { CLIENT_MESSAGES } from '../../identity/services/client-registration.service.js';
-import type { ClientStatus } from '../dtos/client-response.dto.js';
+import type { ClientStatus, IdentificationType } from '../dtos/client-response.dto.js';
 import type { UpdateClientDto } from '../dtos/update-client.dto.js';
 import { validateClientContact, type ClientContact } from './client-contact-rules.js';
 
@@ -18,10 +18,12 @@ export const CLIENT_UPDATE_MESSAGES = {
 
 export type UpdatedClient = {
   id: string;
+  identificationType: IdentificationType;
   identification: string;
   firstName: string;
   lastName: string;
   email: string;
+  phoneCountryCode: string | null;
   phone: string | null;
   address: string | null;
   status: ClientStatus;
@@ -30,7 +32,7 @@ export type UpdatedClient = {
 export type UpdateClientResult = { message: string; client: UpdatedClient };
 
 type ContactField = keyof ClientContact;
-const CONTACT_FIELDS: ContactField[] = ['firstName', 'lastName', 'email', 'phone', 'address'];
+const CONTACT_FIELDS: ContactField[] = ['firstName', 'lastName', 'email', 'phoneCountryCode', 'phone', 'address'];
 const CLIENT_ROLE_CATEGORY = 'CLIENT';
 
 @Injectable()
@@ -40,7 +42,7 @@ export class UpdateClientService {
     private readonly audit: AuditService,
   ) {}
 
-  // Actualiza los datos de contacto del cliente (HU-02). La cédula nunca se modifica.
+  // Actualiza los datos de contacto del cliente (HU-02). El tipo y el número de identificación nunca se modifican.
   async update(clientId: string, input: UpdateClientDto, actorId: string): Promise<UpdateClientResult> {
     const data = validateClientContact(input);
 
@@ -55,10 +57,12 @@ export class UpdateClientService {
             person: {
               select: {
                 id: true,
+                identificationType: true,
                 identification: true,
                 firstName: true,
                 lastName: true,
                 email: true,
+                phoneCountryCode: true,
                 phone: true,
                 address: true,
                 user: {
@@ -121,10 +125,12 @@ export class UpdateClientService {
         message: CLIENT_UPDATE_MESSAGES.updated,
         client: {
           id: client.id,
+          identificationType: client.identificationType,
           identification: client.identification,
           firstName: client.firstName,
           lastName: client.lastName,
           email: client.email,
+          phoneCountryCode: client.phoneCountryCode,
           phone: client.phone,
           address: client.address,
           status: client.status,

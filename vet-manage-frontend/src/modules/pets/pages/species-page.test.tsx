@@ -85,12 +85,35 @@ describe('SpeciesPage', () => {
     expect(screen.queryByText('Canino')).not.toBeInTheDocument();
   });
 
+  it('limita la búsqueda a 100 caracteres', async () => {
+    renderPage();
+    await screen.findByText('Canino');
+    const input = screen.getByRole('searchbox', { name: 'Buscar especies por nombre' });
+
+    expect(input).toHaveAttribute('maxLength', '100');
+    await userEvent.click(input);
+    await userEvent.paste('e'.repeat(101));
+
+    expect(input).toHaveValue('e'.repeat(100));
+  });
+
   it('muestra un mensaje cuando la búsqueda no encuentra especies', async () => {
     permissions = new Set(['species:read']);
     renderPage();
     await screen.findByText('Canino');
 
     await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar especies por nombre' }), 'Inexistente');
+
+    expect(screen.getByRole('status')).toHaveTextContent('No se encontraron especies');
+    expect(screen.queryByText('Canino')).not.toBeInTheDocument();
+  });
+
+  it('muestra un mensaje cuando la búsqueda contiene solo espacios', async () => {
+    permissions = new Set(['species:read']);
+    renderPage();
+    await screen.findByText('Canino');
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar especies por nombre' }), '   ');
 
     expect(screen.getByRole('status')).toHaveTextContent('No se encontraron especies');
     expect(screen.queryByText('Canino')).not.toBeInTheDocument();

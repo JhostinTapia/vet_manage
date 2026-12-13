@@ -34,7 +34,27 @@ describe('UserEditModal', () => {
     expect(screen.getByLabelText(/cédula/i)).toBeDisabled();
     expect(screen.getByLabelText(/nombres/i)).toHaveValue('Carlos');
     expect(screen.getByLabelText(/teléfono/i)).toHaveValue('0991111111');
+    expect(screen.getByLabelText('Código de país')).toHaveValue('+593');
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled();
+  });
+
+  it('separa el código de país de un teléfono internacional guardado', () => {
+    setup(undefined, { user: user({ phone: '+13055550123' }) });
+
+    expect(screen.getByLabelText('Código de país')).toHaveValue('+1');
+    expect(screen.getByLabelText(/teléfono/i)).toHaveValue('3055550123');
+  });
+
+  it('permite cambiar a mano el código de país y lo envía con el número', async () => {
+    const { onSubmit } = setup();
+
+    await userEvent.clear(screen.getByLabelText('Código de país'));
+    await userEvent.type(screen.getByLabelText('Código de país'), '57');
+    await userEvent.clear(screen.getByLabelText(/teléfono/i));
+    await userEvent.type(screen.getByLabelText(/teléfono/i), '300 123 4567');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ phone: '+57 300 123 4567' }));
   });
 
   it('impide guardar con el nombre vacío (escenario 5)', async () => {
@@ -63,17 +83,28 @@ describe('UserEditModal', () => {
     },
   );
 
-  it('solo deja escribir números en el teléfono y limita la longitud de cada campo', async () => {
+  it('filtra las letras del teléfono y limita la longitud de cada campo', async () => {
     setup();
 
     await userEvent.clear(screen.getByLabelText(/teléfono/i));
-    await userEvent.type(screen.getByLabelText(/teléfono/i), '09a9b2-22 2222xyz');
+    await userEvent.type(screen.getByLabelText(/teléfono/i), '+593 9a9b-222 2222 ext');
 
-    expect(screen.getByLabelText(/teléfono/i)).toHaveValue('0992222222');
-    expect(screen.getByLabelText(/teléfono/i)).toHaveAttribute('maxLength', '16');
+    expect(screen.getByLabelText(/teléfono/i)).toHaveValue('+593 99-222 2222 ');
+    expect(screen.getByLabelText(/teléfono/i)).toHaveAttribute('maxLength', '20');
     expect(screen.getByLabelText(/nombres/i)).toHaveAttribute('maxLength', '100');
     expect(screen.getByLabelText(/apellidos/i)).toHaveAttribute('maxLength', '100');
     expect(screen.getByLabelText(/correo electrónico/i)).toHaveAttribute('maxLength', '255');
+  });
+
+  it('impide guardar con el teléfono vacío porque es obligatorio', async () => {
+    const { onSubmit } = setup();
+
+    await userEvent.clear(screen.getByLabelText(/teléfono/i));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Complete los campos obligatorios');
+    expect(screen.getByLabelText(/teléfono/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('envía los datos sin la cédula', async () => {

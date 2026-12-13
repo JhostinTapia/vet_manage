@@ -58,10 +58,12 @@ export class ClientsService {
     return {
       id: client.id,
       personId: client.personId,
+      identificationType: client.person.identificationType,
       identification: client.person.identification,
       firstName: client.person.firstName,
       lastName: client.person.lastName,
       email: client.person.email,
+      phoneCountryCode: client.person.phoneCountryCode,
       phone: client.person.phone,
       address: client.person.address,
       status: client.status,

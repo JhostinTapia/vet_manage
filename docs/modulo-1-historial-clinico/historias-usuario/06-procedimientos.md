@@ -15,7 +15,7 @@ Historias de usuario del Módulo 1 – Historial Clínico (HU-37 a HU-42).
 
 | Actor | Requisitos vinculados |
 | --- | --- |
-| Administrador / Técnico Veterinario | RF-36 |
+| Administrador / Técnico Veterinario | RF-41 |
 
 **Historia**
 
@@ -107,7 +107,7 @@ Entonces el sistema no permite procesar la solicitud, manteniendo la opción des
 
 | Actor | Requisitos vinculados |
 | --- | --- |
-| Administrador / Técnico Veterinario | RF-37 |
+| Administrador / Técnico Veterinario | RF-42 |
 
 **Historia**
 

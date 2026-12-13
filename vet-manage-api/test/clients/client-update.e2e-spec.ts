@@ -22,10 +22,12 @@ const storedClient = (status = 'ACTIVE', categories: string[] = ['CLIENT']) => (
   status,
   person: {
     id: PERSON_ID,
+    identificationType: 'CEDULA',
     identification: '1710034065',
     firstName: 'Carlos',
     lastName: 'Pérez',
     email: 'cperez@correo.com',
+    phoneCountryCode: '+593',
     phone: '0991111111',
     address: null,
     user: { userRoles: categories.map((category) => ({ role: { category } })) },
@@ -33,10 +35,12 @@ const storedClient = (status = 'ACTIVE', categories: string[] = ['CLIENT']) => (
 });
 
 const body = (overrides: Record<string, unknown> = {}) => ({
+  identificationType: 'CEDULA',
   identification: '1710034065',
   firstName: 'Carlos',
   lastName: 'Pérez',
   email: 'cperez@correo.com',
+  phoneCountryCode: '+593',
   phone: '0992222222',
   address: 'Av. Amazonas 123',
   ...overrides,
@@ -102,7 +106,9 @@ describe('PATCH /clients/:clientId (e2e)', () => {
       message: 'Datos actualizados correctamente',
       data: {
         id: CLIENT_ID,
+        identificationType: 'CEDULA',
         identification: '1710034065',
+        phoneCountryCode: '+593',
         phone: '0992222222',
         address: 'Av. Amazonas 123',
         status: 'ACTIVE',
@@ -115,11 +121,33 @@ describe('PATCH /clients/:clientId (e2e)', () => {
     expect(audit.record).toHaveBeenCalledTimes(1);
   });
 
-  it('no cambia la cédula aunque se envíe otra (200)', async () => {
-    const response = await patch(body({ identification: '0102030405' })).expect(200);
+  it('no cambia el tipo ni el número de identificación aunque se envíen otros (200)', async () => {
+    const response = await patch(body({ identificationType: 'RUC', identification: '1790011674001' })).expect(200);
 
-    expect(response.body.data.identification).toBe('1710034065');
+    expect(response.body.data).toMatchObject({ identificationType: 'CEDULA', identification: '1710034065' });
     expect(tx.person.update.mock.calls[0][0].data).not.toHaveProperty('identification');
+    expect(tx.person.update.mock.calls[0][0].data).not.toHaveProperty('identificationType');
+  });
+
+  it.each([
+    [{ firstName: 'Al' }, ['firstName']],
+    [{ lastName: 'Li' }, ['lastName']],
+    [{ firstName: 'Al', lastName: 'Li' }, ['firstName', 'lastName']],
+  ])('rechaza nombre o apellido de menos de 3 caracteres %j (400, CP-178)', async (override, errors) => {
+    const response = await patch(body(override)).expect(400);
+
+    expect(response.body).toMatchObject({
+      message: 'El primer nombre y el primer apellido deben tener entre 3 y 100 caracteres',
+      code: 'CLIENT_INVALID_NAME',
+      errors,
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('exige la dirección con el mensaje de la HU (400)', async () => {
+    const response = await patch(body({ address: '' })).expect(400);
+
+    expect(response.body).toMatchObject({ message: 'La dirección es obligatoria', errors: ['address'] });
   });
 
   it('rechaza los obligatorios vacíos indicando los campos (400)', async () => {
@@ -130,10 +158,14 @@ describe('PATCH /clients/:clientId (e2e)', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it.each([[{ email: 'carlos@' }, 'email'], [{ phone: '0991' }, 'phone']])('rechaza el formato de %j (400)', async (override, field) => {
+  it.each([
+    [{ email: 'carlos@' }, 'email', 'Por favor, ingrese un correo electrónico válido'],
+    [{ phone: '099123' }, 'phone', 'Por favor, ingrese un teléfono de contacto válido'],
+    [{ phoneCountryCode: '593' }, 'phoneCountryCode', 'Por favor, ingrese un teléfono de contacto válido'],
+  ])('rechaza el formato de %j (400)', async (override, field, message) => {
     const response = await patch(body(override)).expect(400);
 
-    expect(response.body.message).toBe('Por favor, ingrese un correo y número de teléfono válido');
+    expect(response.body.message).toBe(message);
     expect(response.body.errors).toEqual([field]);
   });
 

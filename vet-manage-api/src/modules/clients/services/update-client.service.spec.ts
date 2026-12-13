@@ -10,10 +10,12 @@ type Category = 'CLIENT' | 'STAFF' | 'SYSTEM';
 
 const person = (categories: Category[] = ['CLIENT']) => ({
   id: PERSON_ID,
+  identificationType: 'CEDULA',
   identification: '1710034065',
   firstName: 'Carlos',
   lastName: 'Pérez',
   email: 'cperez@correo.com',
+  phoneCountryCode: '+593',
   phone: '0991111111',
   address: 'Av. Amazonas 123',
   user: { userRoles: categories.map((category) => ({ role: { category } })) },
@@ -25,6 +27,7 @@ const input = (overrides: Record<string, unknown> = {}) => ({
   firstName: 'Carlos',
   lastName: 'Pérez',
   email: 'cperez@correo.com',
+  phoneCountryCode: '+593',
   phone: '0991111111',
   address: 'Av. Amazonas 123',
   ...overrides,
@@ -69,10 +72,12 @@ describe('UpdateClientService', () => {
       message: CLIENT_UPDATE_MESSAGES.updated,
       client: {
         id: CLIENT_ID,
+        identificationType: 'CEDULA',
         identification: '1710034065',
         firstName: 'Carlos',
         lastName: 'Pérez',
         email: 'cperez@correo.com',
+        phoneCountryCode: '+593',
         phone: '0992222222',
         address: 'Av. Amazonas 123',
         status: 'ACTIVE',
@@ -81,16 +86,35 @@ describe('UpdateClientService', () => {
   });
 
   it('audita solo los campos cambiados dentro de la transacción', async () => {
-    await ctx.service.update(CLIENT_ID, input({ phone: '0992222222', address: '' }), 'actor-1');
+    await ctx.service.update(CLIENT_ID, input({ phoneCountryCode: '+57', phone: '3001234567', address: 'Calle 10' }), 'actor-1');
 
     expect(ctx.audit.record).toHaveBeenCalledWith(ctx.tx, {
       actorId: 'actor-1',
       action: 'Actualizar',
       module: 'Clientes',
       affectedRecord: '1710034065 - Carlos Pérez',
-      previousValue: { phone: '0991111111', address: 'Av. Amazonas 123' },
-      newValue: { phone: '0992222222', address: null },
+      previousValue: { phoneCountryCode: '+593', phone: '0991111111', address: 'Av. Amazonas 123' },
+      newValue: { phoneCountryCode: '+57', phone: '3001234567', address: 'Calle 10' },
     });
+  });
+
+  it.each([
+    [{ address: '' }, 'La dirección es obligatoria', ['address']],
+    [{ phoneCountryCode: '' }, 'Por favor, complete todos los campos obligatorios', ['phoneCountryCode']],
+    [{ firstName: 'Al' }, 'El primer nombre y el primer apellido deben tener entre 3 y 100 caracteres', ['firstName']],
+    [{ lastName: 'Li' }, 'El primer nombre y el primer apellido deben tener entre 3 y 100 caracteres', ['lastName']],
+    [{ phoneCountryCode: '593' }, 'Por favor, ingrese un teléfono de contacto válido', ['phoneCountryCode']],
+  ])('rechaza %j sin abrir la transacción (HU-02, CP-178)', async (override, message, errors) => {
+    const error = await rejection(ctx.service.update(CLIENT_ID, input(override), 'actor-1'));
+
+    expect(error).toMatchObject({ statusCode: 400, message, errors });
+    expect(ctx.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('ignora el tipo y el número de identificación enviados', async () => {
+    await ctx.service.update(CLIENT_ID, { ...input({ phone: '0992222222' }), identificationType: 'RUC', identification: '1790011674001' }, 'actor-1');
+
+    expect(ctx.tx.person.update).toHaveBeenCalledWith({ where: { id: PERSON_ID }, data: { phone: '0992222222' } });
   });
 
   it('actualiza un cliente inactivo y conserva su estado', async () => {

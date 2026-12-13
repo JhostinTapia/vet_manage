@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../infrastructure/database/prisma/prisma.service.js';
-import type { ClientStatus } from '../dtos/client-response.dto.js';
+import type { ClientStatus, IdentificationType } from '../dtos/client-response.dto.js';
 import type { ListClientsQueryDto } from '../dtos/list-clients-query.dto.js';
 
 export type ClientWithPerson = {
@@ -13,10 +13,12 @@ export type ClientWithPerson = {
   deactivationReason: string | null;
   deactivatedBy: { person: { firstName: string; lastName: string } } | null;
   person: {
+    identificationType: IdentificationType;
     identification: string;
     firstName: string;
     lastName: string;
     email: string;
+    phoneCountryCode: string | null;
     phone: string | null;
     address: string | null;
     user: {
@@ -69,7 +71,8 @@ const searchVariants = (search: string): string[] => {
 };
 
 const personSearchWhere = (search: string): Prisma.PersonWhereInput => {
-  if (/^\d{10}$/.test(search)) {
+  // Búsqueda exacta por número de cédula (10 dígitos) o de RUC (13 dígitos) (HU-06).
+  if (/^(\d{10}|\d{13})$/.test(search)) {
     return { OR: [{ identification: { equals: search } }] };
   }
 

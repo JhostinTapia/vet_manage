@@ -1,0 +1,37 @@
+// Historia clínica inicial del paciente (HU-29/RF-23).
+// Una historia clínica por paciente: registra antecedentes y estado actual
+// en la primera consulta, con número autogenerado y auditoría de creación.
+model ClinicalHistory {
+  id              String   @id @default(uuid()) @db.Uuid
+  // Número autogenerado: HC-000001, HC-000002...
+  historyNumber   String   @unique @default(dbgenerated("('HC-'::text || lpad((nextval('clinical_history_number_seq'::regclass))::text, 6, '0'::text))")) @map("history_number") @db.VarChar(12)
+  patientId       String   @unique @map("patient_id") @db.Uuid
+  patient         Patient  @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  antecedents     String   @db.VarChar(150)
+  currentStatus   String   @map("current_status") @db.VarChar(150)
+  createdByUserId String   @map("created_by_user_id") @db.Uuid
+  createdBy       User     @relation("ClinicalHistoryCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  corrections     ClinicalHistoryCorrection[]
+
+  @@index([createdByUserId])
+  @@map("clinical_histories")
+}
+
+// Corrección de antecedentes de historia clínica (HU-29).
+// Mantiene intacto el registro original y agrega metadatos de auditoría.
+model ClinicalHistoryCorrection {
+  id                String          @id @default(uuid()) @db.Uuid
+  clinicalHistoryId String          @map("clinical_history_id") @db.Uuid
+  clinicalHistory   ClinicalHistory @relation(fields: [clinicalHistoryId], references: [id], onDelete: Restrict)
+  reason            String          @db.VarChar(150)
+  antecedents       String          @db.VarChar(150)
+  createdByUserId   String          @map("created_by_user_id") @db.Uuid
+  createdBy         User            @relation("ClinicalHistoryCorrectionCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  createdAt         DateTime        @default(now()) @map("created_at")
+
+  @@index([clinicalHistoryId])
+  @@index([createdByUserId])
+  @@map("clinical_history_corrections")
+}

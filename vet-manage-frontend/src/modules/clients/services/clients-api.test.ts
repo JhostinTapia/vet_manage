@@ -92,8 +92,10 @@ describe('clientsApi.update', () => {
 
   it('envía PATCH con los datos editables del cliente', async () => {
     const { patchJson } = await import('../../../infrastructure/api/http-client');
-    const input = { firstName: 'Carlos', lastName: 'Pérez', email: 'cperez@correo.com', phone: '0992222222', address: '' };
-    vi.mocked(patchJson).mockResolvedValue({ id: 'c1', ...input, identification: '1710034065', address: null, status: 'ACTIVE' });
+    const input = {
+      firstName: 'Carlos', lastName: 'Pérez', email: 'cperez@correo.com', phoneCountryCode: '+593', phone: '0992222222', address: 'Calle 10',
+    };
+    vi.mocked(patchJson).mockResolvedValue({ id: 'c1', ...input, identificationType: 'CEDULA', identification: '1710034065', status: 'ACTIVE' });
 
     const result = await clientsApi.update('c1', input);
 

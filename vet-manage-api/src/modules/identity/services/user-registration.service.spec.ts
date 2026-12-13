@@ -87,9 +87,9 @@ describe('UserRegistrationService', () => {
       expect(JSON.stringify(user)).not.toContain(password);
     });
 
-    it('acepta el teléfono vacío', async () => {
-      await ctx.service.register({ ...valid, phone: '  ' }, 'admin-1');
-      expect(ctx.tx.person.create.mock.calls[0][0].data.phone).toBeNull();
+    it('guarda el teléfono normalizado', async () => {
+      await ctx.service.register({ ...valid, phone: '+593 99 123 4567' }, 'admin-1');
+      expect(ctx.tx.person.create.mock.calls[0][0].data.phone).toBe('+593991234567');
     });
   });
 
@@ -235,7 +235,14 @@ describe('UserRegistrationService', () => {
 
     it('lista todos los campos faltantes', async () => {
       const error = await rejection(ctx.service.register({}, 'admin-1'));
-      expect(error.errors).toEqual(['identification', 'firstName', 'lastName', 'email', 'roles']);
+      expect(error.errors).toEqual(['identification', 'firstName', 'lastName', 'email', 'phone', 'roles']);
+    });
+
+    it('exige el teléfono', async () => {
+      const error = await rejection(ctx.service.register({ ...valid, phone: '  ' }, 'admin-1'));
+      expect(error.message).toBe('Complete los campos obligatorios');
+      expect(error.errors).toEqual(['phone']);
+      expect(ctx.tx.person.create).not.toHaveBeenCalled();
     });
   });
 

@@ -2,13 +2,17 @@ export type ClientStatus = 'ACTIVE' | 'INACTIVE' | 'DEACTIVATED';
 
 export type ClientRole = { name: string; displayName: string };
 
+export type IdentificationType = 'CEDULA' | 'RUC';
+
 export class ClientResponseDto {
   id: string;
   personId: string;
+  identificationType: IdentificationType;
   identification: string;
   firstName: string;
   lastName: string;
   email: string;
+  phoneCountryCode: string | null;
   phone: string | null;
   address: string | null;
   status: ClientStatus;

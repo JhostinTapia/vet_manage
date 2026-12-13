@@ -61,13 +61,17 @@ describe('GET /clients y /clients/:clientId/pets (e2e)', () => {
     return user.id;
   }
 
-  async function createClient(tx: Tx, options: { firstName: string; lastName: string; idNumber?: string; status?: 'ACTIVE' | 'INACTIVE' | 'DEACTIVATED' }) {
+  async function createClient(tx: Tx, options: { firstName: string; lastName: string; idNumber?: string; idType?: 'CEDULA' | 'RUC'; status?: 'ACTIVE' | 'INACTIVE' | 'DEACTIVATED' }) {
     const person = await tx.person.create({
       data: {
+        identificationType: options.idType ?? 'CEDULA',
         identification: options.idNumber ?? identification(),
         firstName: options.firstName,
         lastName: options.lastName,
         email: email(),
+        phoneCountryCode: '+593',
+        phone: '0991234567',
+        address: 'Av. Amazonas 123',
       },
     });
     const userId = await tx.user.create({
@@ -181,6 +185,7 @@ describe('GET /clients y /clients/:clientId/pets (e2e)', () => {
       expect(apellidos.indexOf('Aguilar')).toBeLessThan(apellidos.indexOf('Zamora'));
       expect(response.body.data.items[0]).toMatchObject({
         id: expect.any(String),
+        identificationType: expect.stringMatching(/^(CEDULA|RUC)$/),
         identification: expect.any(String),
         email: expect.any(String),
         roles: expect.any(Array),
@@ -189,13 +194,18 @@ describe('GET /clients y /clients/:clientId/pets (e2e)', () => {
     });
   });
 
-  it('busca por cédula exacta y por nombre sin distinguir mayúsculas ni tildes', async () => {
+  it('busca por cédula o RUC exactos y por nombre sin distinguir mayúsculas ni tildes', async () => {
     await withTx(async (tx) => {
       const carlos = await createClient(tx, { firstName: 'Carlos', lastName: 'Pérez', idNumber: '0987654321' });
       const jose = await createClient(tx, { firstName: 'José', lastName: 'López' });
+      const empresa = await createClient(tx, { firstName: 'Comercial', lastName: 'Andina', idNumber: '0987654321001', idType: 'RUC' });
 
       const byId = await get('/clients?search=0987654321').expect(200);
       expect(byId.body.data.items.map((item: { id: string }) => item.id)).toEqual([carlos.clientId]);
+
+      const byRuc = await get('/clients?search=0987654321001').expect(200);
+      expect(byRuc.body.data.items.map((item: { id: string }) => item.id)).toEqual([empresa.clientId]);
+      expect(byRuc.body.data.items[0]).toMatchObject({ identificationType: 'RUC', phoneCountryCode: '+593', phone: '0991234567' });
 
       const byName = await get('/clients?search=jose').expect(200);
       expect(byName.body.data.items.map((item: { id: string }) => item.id)).toContain(jose.clientId);
@@ -212,7 +222,7 @@ describe('GET /clients y /clients/:clientId/pets (e2e)', () => {
       }
 
       const short = await get('/clients?search=a').expect(400);
-      expect(short.body.message).toBe('Ingrese al menos 2 caracteres para buscar por nombre o los 10 dígitos de la cédula');
+      expect(short.body.message).toBe('Ingrese al menos 2 caracteres para buscar por nombre, o el número de cédula (10 dígitos) o de RUC (13 dígitos)');
 
       const page = await get('/clients?page=2&pageSize=2').expect(200);
       expect(page.body.data.page).toBe(2);

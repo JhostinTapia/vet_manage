@@ -12,10 +12,12 @@ const clientRecord = (overrides: Partial<ClientWithPerson> = {}): ClientWithPers
   deactivationReason: null,
   deactivatedBy: null,
   person: {
+    identificationType: 'CEDULA' as const,
     identification: '1710034065',
     firstName: 'María',
     lastName: 'López',
     email: 'maria@example.com',
+    phoneCountryCode: '+593',
     phone: '0991234567',
     address: 'Av. Principal 123',
     user: {
@@ -46,10 +48,12 @@ describe('ClientsService', () => {
       items: [{
         id: 'c1',
         personId: 'p1',
+        identificationType: 'CEDULA',
         identification: '1710034065',
         firstName: 'María',
         lastName: 'López',
         email: 'maria@example.com',
+        phoneCountryCode: '+593',
         phone: '0991234567',
         address: 'Av. Principal 123',
         status: 'ACTIVE',

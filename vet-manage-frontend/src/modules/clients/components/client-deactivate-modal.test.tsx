@@ -7,10 +7,12 @@ import { ClientDeactivateModal } from './client-deactivate-modal';
 const client: ClientListItem = {
   id: 'c1',
   personId: 'p1',
+  identificationType: 'CEDULA',
   identification: '1105017030',
   firstName: 'Pedro',
   lastName: 'Castillo',
   email: 'pedro@correo.test',
+  phoneCountryCode: null,
   phone: null,
   address: null,
   status: 'INACTIVE',

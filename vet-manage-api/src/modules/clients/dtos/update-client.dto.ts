@@ -12,12 +12,19 @@ export class UpdateClientDto {
   email?: unknown;
 
   @IsOptional()
+  phoneCountryCode?: unknown;
+
+  @IsOptional()
   phone?: unknown;
 
   @IsOptional()
   address?: unknown;
 
-  // La cédula no se puede cambiar: se acepta para no rechazar el formulario y el servicio la ignora.
+  // El tipo y el número de identificación no se pueden cambiar: se aceptan para no rechazar el formulario
+  // y el servicio los ignora.
+  @IsOptional()
+  identificationType?: unknown;
+
   @IsOptional()
   identification?: unknown;
 }

@@ -250,3 +250,7 @@
 .clients-deactivation dt { color: #94a3b8; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
 .clients-deactivation dd { margin: 4px 0 0; color: #334155; font-size: 12px; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .clients-deactivation { grid-template-columns: 1fr; } }
+
+/* Ficha del cliente (HU-06): tipo de identificación y teléfono con código de país. */
+.clients-id-type { display: block; margin-bottom: 4px; color: #8a96a3; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.clients-table .clients-phone-cell { white-space: nowrap; }

@@ -245,6 +245,49 @@ describe('Actualizar datos de usuario (e2e)', () => {
       expect(response.body.errors).toEqual([field]);
     });
 
+    it('exige el teléfono y no borra el guardado (400)', async () => {
+      const { id, person } = await createUser();
+
+      const response = await patchUser(id, contact(person, { phone: '  ' })).expect(400);
+
+      expect(response.body.message).toBe('Complete los campos obligatorios');
+      expect(response.body.errors).toEqual(['phone']);
+      expect((await prisma.person.findUniqueOrThrow({ where: { id: person.id } })).phone).toBe('0991111111');
+    });
+
+    // CP-213: valores límite de teléfono, nombre y apellido; un rechazo no cambia nada en la base.
+    it.each([
+      [{ phone: '099111111' }, 'phone'],
+      [{ phone: '09922222221' }, 'phone'],
+      [{ firstName: 'A' }, 'firstName'],
+      [{ lastName: 'A' }, 'lastName'],
+      [{ firstName: 'N'.repeat(101) }, 'firstName'],
+      [{ lastName: 'N'.repeat(101) }, 'lastName'],
+    ])('rechaza el valor fuera de límite %j sin guardar (400, CP-213)', async (override, field) => {
+      const { id, person } = await createUser();
+
+      const response = await patchUser(id, contact(person, override)).expect(400);
+
+      expect(response.body.message).toBe('Formato no válido');
+      expect(response.body.errors).toEqual([field]);
+      const stored = await prisma.person.findUniqueOrThrow({ where: { id: person.id } });
+      expect(stored).toMatchObject({ firstName: person.firstName, lastName: person.lastName, phone: '0991111111' });
+    });
+
+    it.each([
+      [{ phone: '0992222222', firstName: 'Al', lastName: 'Al' }, '0992222222'],
+      [{ phone: '0992222222', firstName: 'N'.repeat(100), lastName: 'N'.repeat(100) }, '0992222222'],
+      [{ phone: '+593 99 222 2222' }, '+593992222222'],
+    ])('acepta los valores dentro de límite %j (200, CP-213)', async (override, storedPhone) => {
+      const { id, person } = await createUser();
+
+      await patchUser(id, contact(person, override)).expect(200);
+
+      const stored = await prisma.person.findUniqueOrThrow({ where: { id: person.id } });
+      expect(stored.phone).toBe(storedPhone);
+      if ('firstName' in override) expect(stored).toMatchObject({ firstName: override.firstName, lastName: override.lastName });
+    });
+
     it('rechaza campos que no son editables y un identificador mal formado (400)', async () => {
       const { id, person } = await createUser();
 

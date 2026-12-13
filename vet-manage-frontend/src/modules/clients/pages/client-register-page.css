@@ -60,3 +60,11 @@
   .register-form__actions { justify-content: stretch; }
   .register-form__actions > * { flex: 1; }
 }
+
+/* Teléfono con código de país (HU-01 y HU-02) y tipo de identificación. */
+.client-phone-field > label { color: inherit; }
+.client-phone-field > label b { color: #c95e65; }
+.client-phone-field__row { display: flex; gap: 8px; }
+.field .client-phone-field__code { flex: 0 0 72px; width: 72px; text-align: center; }
+.client-phone-field__row .input-icon { flex: 1; min-width: 0; }
+.field .input-icon select { width: 100%; padding: 12px 12px 12px 39px; }

@@ -1,8 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { isEmail } from 'class-validator';
 import { ApiException } from '../../../common/errors/api-exception.js';
-import { isValidIdentification } from '../../../common/validation/identification.js';
 import { PrismaService } from '../../../infrastructure/database/prisma/prisma.service.js';
 import { MailService } from '../../../infrastructure/mail/mail.service.js';
 import { renderCredentialsEmail } from '../../../infrastructure/mail/templates/credentials-email.js';
@@ -11,43 +9,22 @@ import { describePerson } from '../../audit/describe-person.js';
 import { AuditService } from '../../audit/services/audit.service.js';
 import type { ClientRegistrationDto } from '../dtos/client-registration.dto.js';
 import { PasswordHasher } from './password-hasher.service.js';
+import { CLIENT_MESSAGES, validateClientRegistration, type IdentificationType } from './client-rules.js';
 import { generateTemporaryPassword } from './temporary-password.js';
 
-export const CLIENT_MESSAGES = {
-  registered: 'Cliente registrado exitosamente',
-  mailFailed: 'Cliente registrado, pero no se pudo enviar el correo. Verifique la dirección y reenvíe las credenciales',
-  missing: 'Por favor, complete todos los campos obligatorios',
-  invalidIdentification: 'Número de cédula no válido',
-  invalidEmail: 'Por favor, ingrese un correo y número de teléfono válido',
-  invalidPhone: 'Por favor, ingrese un correo y número de teléfono válido',
-  invalidName: 'Los nombres y apellidos no pueden superar 100 caracteres',
-  missingClientRole: 'No se encontró el rol de cliente activo',
-  invalidAddress: 'Dirección no válida',
-  identificationTaken: 'Número de cédula ya registrado',
-  emailTaken: 'El correo ya se encuentra registrado',
-} as const;
-
-const PHONE_PATTERN = /^09\d{8}$/;
-const NAME_MAX = 100;
-const EMAIL_MAX = 255;
-const ADDRESS_MAX = 255;
-
-// Límites del contacto del cliente; también los usa la actualización de clientes (HU-02).
-export const CLIENT_CONTACT_LIMITS = {
-  phonePattern: PHONE_PATTERN,
-  nameMax: NAME_MAX,
-  emailMax: EMAIL_MAX,
-  addressMax: ADDRESS_MAX,
-} as const;
+// Mensajes y límites del cliente; se reexportan para quienes ya los importaban desde aquí.
+export { CLIENT_CONTACT_LIMITS, CLIENT_MESSAGES } from './client-rules.js';
 const CLIENT_ROLE_NAME = 'client';
 
 export type RegisteredClient = {
   id: string;
   personId: string;
+  identificationType: IdentificationType;
   identification: string;
   firstName: string;
   lastName: string;
   email: string;
+  phoneCountryCode: string | null;
   phone: string | null;
   address: string | null;
   status: string;
@@ -59,14 +36,7 @@ export type RegisteredClient = {
 
 export type ClientRegistrationResult = { message: string; client: RegisteredClient };
 
-type ValidInput = {
-  identification: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string | null;
-  address: string | null;
-};
+type ValidInput = ReturnType<typeof validateClientRegistration>;
 
 type RoleRef = { id: string; name: string; displayName: string };
 
@@ -115,10 +85,12 @@ export class ClientRegistrationService {
       client: {
         id: client.id,
         personId: person.id,
+        identificationType: person.identificationType,
         identification: person.identification,
         firstName: person.firstName,
         lastName: person.lastName,
         email: person.email,
+        phoneCountryCode: person.phoneCountryCode,
         phone: person.phone,
         address: person.address,
         status: client.status,
@@ -169,10 +141,12 @@ export class ClientRegistrationService {
 
     let person = found ?? await tx.person.create({
       data: {
+        identificationType: data.identificationType,
         identification: data.identification,
         firstName: data.firstName,
         lastName: data.lastName,
         email: data.email,
+        phoneCountryCode: data.phoneCountryCode,
         phone: data.phone,
         address: data.address,
       },
@@ -257,39 +231,7 @@ export class ClientRegistrationService {
   }
 
   private validate(input: ClientRegistrationDto): ValidInput {
-    const identification = input.identification?.trim() ?? '';
-    const firstName = input.firstName?.trim() ?? '';
-    const lastName = input.lastName?.trim() ?? '';
-    const email = input.email?.trim().toLowerCase() ?? '';
-    const phone = input.phone?.trim() || null;
-    const address = input.address?.trim() || null;
-
-    const missing = [
-      !identification && 'identification',
-      !firstName && 'firstName',
-      !lastName && 'lastName',
-      !email && 'email',
-      !phone && 'phone',
-    ].filter((field): field is string => Boolean(field));
-    if (missing.length > 0) throw new ApiException(CLIENT_MESSAGES.missing, 400, missing, 'CLIENT_MISSING_FIELDS');
-
-    if (!isValidIdentification(identification)) {
-      throw new ApiException(CLIENT_MESSAGES.invalidIdentification, 400, ['identification'], 'CLIENT_INVALID_IDENTIFICATION');
-    }
-    if (email.length > EMAIL_MAX || !isEmail(email)) {
-      throw new ApiException(CLIENT_MESSAGES.invalidEmail, 400, ['email'], 'CLIENT_INVALID_EMAIL');
-    }
-    if (phone && !PHONE_PATTERN.test(phone)) {
-      throw new ApiException(CLIENT_MESSAGES.invalidPhone, 400, ['phone'], 'CLIENT_INVALID_PHONE');
-    }
-    if (address && address.length > ADDRESS_MAX) {
-      throw new ApiException(CLIENT_MESSAGES.invalidAddress, 400, ['address'], 'CLIENT_INVALID_ADDRESS');
-    }
-    if (firstName.length > NAME_MAX || lastName.length > NAME_MAX) {
-      throw new ApiException(CLIENT_MESSAGES.invalidName, 400, ['firstName', 'lastName'], 'CLIENT_INVALID_NAME');
-    }
-
-    return { identification, firstName, lastName, email, phone, address };
+    return validateClientRegistration(input);
   }
 
   private translateConflict(error: unknown): unknown {

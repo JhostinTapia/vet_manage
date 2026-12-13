@@ -1,20 +1,34 @@
-import { IsOptional, IsString, IsArray } from 'class-validator';
+import { IsArray, IsOptional, IsString } from 'class-validator';
 
+// Los obligatorios y los formatos los valida el servicio, para responder con los mensajes de la HU-01.
 export class ClientRegistrationDto {
+  @IsOptional()
   @IsString()
-  identification: string;
+  identificationType?: string;
 
+  @IsOptional()
   @IsString()
-  firstName: string;
+  identification?: string;
 
+  @IsOptional()
   @IsString()
-  lastName: string;
+  firstName?: string;
 
+  @IsOptional()
   @IsString()
-  email: string;
+  lastName?: string;
 
+  @IsOptional()
   @IsString()
-  phone: string;
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  phoneCountryCode?: string;
+
+  @IsOptional()
+  @IsString()
+  phone?: string;
 
   @IsOptional()
   @IsString()
@@ -30,10 +44,12 @@ export class ClientRegistrationDto {
 export class ClientResponseDto {
   id: string;
   personId: string;
+  identificationType: 'CEDULA' | 'RUC';
   identification: string;
   firstName: string;
   lastName: string;
   email: string;
+  phoneCountryCode: string | null;
   phone: string | null;
   address: string | null;
   status: string;

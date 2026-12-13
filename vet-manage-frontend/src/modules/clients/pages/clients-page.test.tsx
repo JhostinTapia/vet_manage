@@ -25,10 +25,12 @@ function makeClient(id: string, firstName: string, lastName: string, status: Cli
   return {
     id,
     personId: `p-${id}`,
+    identificationType: 'CEDULA',
     identification: `09${id}4321`,
     firstName,
     lastName,
     email: `${id}@example.test`,
+    phoneCountryCode: null,
     phone: null,
     address: null,
     status,
@@ -121,7 +123,7 @@ describe('ClientsPage', () => {
     await userEvent.type(screen.getByLabelText('Buscar clientes'), 'a');
     await userEvent.click(screen.getByRole('button', { name: 'Buscar' }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Ingrese al menos 2 caracteres para buscar por nombre o los 10 dígitos de la cédula');
+    expect(screen.getByRole('alert')).toHaveTextContent('Ingrese al menos 2 caracteres para buscar por nombre, o el número de cédula (10 dígitos) o de RUC (13 dígitos)');
     expect(clientsApi.list).toHaveBeenCalledTimes(1);
   });
 
@@ -310,10 +312,20 @@ describe('ClientsPage', () => {
       expect(screen.queryByRole('columnheader', { name: 'Acciones' })).not.toBeInTheDocument();
     });
 
+    it('muestra en la ficha el tipo de identificación, el teléfono con código y la dirección (HU-06)', async () => {
+      renderPage();
+      await screen.findByRole('button', { name: 'Editar a Luis Mena' });
+
+      expect(screen.getByRole('columnheader', { name: 'Identificación' })).toBeInTheDocument();
+      expect(screen.getByRole('columnheader', { name: 'Teléfono' })).toBeInTheDocument();
+      expect(screen.getByRole('columnheader', { name: 'Dirección' })).toBeInTheDocument();
+      expect(screen.getAllByText('Cédula').length).toBeGreaterThan(0);
+    });
+
     it('guarda los cambios, cierra el formulario y actualiza la fila', async () => {
       vi.mocked(clientsApi.update).mockResolvedValue({
-        id: '2', identification: '0924321', firstName: 'Luis Alberto', lastName: 'Mena',
-        email: '2@example.test', phone: '0992222222', address: null, status: 'ACTIVE',
+        id: '2', identificationType: 'CEDULA', identification: '0924321', firstName: 'Luis Alberto', lastName: 'Mena',
+        email: '2@example.test', phoneCountryCode: '+593', phone: '0992222222', address: 'Av. Amazonas 123', status: 'ACTIVE',
       });
       renderPage();
       await userEvent.click(await screen.findByRole('button', { name: 'Editar a Luis Mena' }));
@@ -322,10 +334,12 @@ describe('ClientsPage', () => {
       await userEvent.clear(within(dialog).getByLabelText(/nombres/i));
       await userEvent.type(within(dialog).getByLabelText(/nombres/i), 'Luis Alberto');
       await userEvent.type(within(dialog).getByLabelText(/teléfono/i), '0992222222');
+      await userEvent.type(within(dialog).getByLabelText(/dirección/i), 'Av. Amazonas 123');
       await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar Cambios' }));
 
       await waitFor(() => expect(clientsApi.update).toHaveBeenCalledWith('2', {
-        firstName: 'Luis Alberto', lastName: 'Mena', email: '2@example.test', phone: '0992222222', address: '',
+        firstName: 'Luis Alberto', lastName: 'Mena', email: '2@example.test', phoneCountryCode: '+593', phone: '0992222222',
+        address: 'Av. Amazonas 123',
       }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(await screen.findByRole('status')).toHaveTextContent('Datos actualizados correctamente');
@@ -355,6 +369,7 @@ describe('ClientsPage', () => {
 
       const dialog = screen.getByRole('dialog', { name: 'Editar cliente' });
       await userEvent.type(within(dialog).getByLabelText(/teléfono/i), '0992222222');
+      await userEvent.type(within(dialog).getByLabelText(/dirección/i), 'Av. Amazonas 123');
       await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar Cambios' }));
 
       expect(await within(dialog).findByRole('alert')).toHaveTextContent('El correo ya se encuentra registrado');

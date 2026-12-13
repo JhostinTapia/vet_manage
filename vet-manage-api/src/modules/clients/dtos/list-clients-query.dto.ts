@@ -29,7 +29,7 @@ export class ListClientsQueryDto {
   @Transform(normalizeSearch)
   @IsString()
   @MinLength(2, {
-    message: 'Ingrese al menos 2 caracteres para buscar por nombre o los 10 dígitos de la cédula',
+    message: 'Ingrese al menos 2 caracteres para buscar por nombre, o el número de cédula (10 dígitos) o de RUC (13 dígitos)',
   })
   search?: string;
 

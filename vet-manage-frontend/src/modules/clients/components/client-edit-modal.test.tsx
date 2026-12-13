@@ -8,12 +8,14 @@ import { ClientEditModal } from './client-edit-modal';
 const client = (overrides: Partial<ClientListItem> = {}): ClientListItem => ({
   id: 'c1',
   personId: 'p1',
+  identificationType: 'CEDULA',
   identification: '1710034065',
   firstName: 'Carlos',
   lastName: 'Pérez',
   email: 'cperez@correo.com',
+  phoneCountryCode: '+593',
   phone: '0991111111',
-  address: null,
+  address: 'Av. Amazonas 123',
   status: 'ACTIVE',
   roles: [{ name: 'client', displayName: 'Cliente' }],
   createdAt: '2026-11-19T12:00:00.000Z',
@@ -27,13 +29,17 @@ function setup(overrides: Partial<ClientListItem> = {}, onSubmit: (input: Update
 }
 
 describe('ClientEditModal', () => {
-  it('precarga los datos actuales y bloquea la cédula', () => {
+  it('precarga los datos actuales y bloquea el tipo y el número de identificación', () => {
     setup();
 
-    expect(screen.getByLabelText(/cédula/i)).toHaveValue('1710034065');
-    expect(screen.getByLabelText(/cédula/i)).toBeDisabled();
+    expect(screen.getByLabelText(/tipo de identificación/i)).toHaveValue('Cédula');
+    expect(screen.getByLabelText(/tipo de identificación/i)).toBeDisabled();
+    expect(screen.getByLabelText(/número de identificación/i)).toHaveValue('1710034065');
+    expect(screen.getByLabelText(/número de identificación/i)).toBeDisabled();
     expect(screen.getByLabelText(/nombres/i)).toHaveValue('Carlos');
+    expect(screen.getByLabelText('Código de país')).toHaveValue('+593');
     expect(screen.getByLabelText(/teléfono/i)).toHaveValue('0991111111');
+    expect(screen.getByLabelText(/dirección/i)).toHaveValue('Av. Amazonas 123');
     expect(screen.getByLabelText(/correo electrónico/i)).toBeEnabled();
   });
 
@@ -64,7 +70,7 @@ describe('ClientEditModal', () => {
     await userEvent.type(screen.getByLabelText(/correo electrónico/i), 'carlos@');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Por favor, ingrese un correo y número de teléfono válido');
+    expect(screen.getByRole('alert')).toHaveTextContent('Por favor, ingrese un correo electrónico válido');
     expect(screen.getByLabelText(/correo electrónico/i)).toHaveAttribute('aria-invalid', 'true');
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -78,27 +84,52 @@ describe('ClientEditModal', () => {
     expect(screen.getByLabelText(/teléfono/i)).toHaveValue('0992222222');
   });
 
-  it('no recorta un teléfono de 11 dígitos: muestra el mensaje sin llamar a la API', async () => {
+  it('rechaza un teléfono de menos de 7 dígitos con el mensaje de la HU', async () => {
     const { onSubmit } = setup();
 
     await userEvent.clear(screen.getByLabelText(/teléfono/i));
-    await userEvent.type(screen.getByLabelText(/teléfono/i), '09876543210');
+    await userEvent.type(screen.getByLabelText(/teléfono/i), '099123');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
 
-    expect(screen.getByLabelText(/teléfono/i)).toHaveValue('09876543210');
+    expect(screen.getByRole('alert')).toHaveTextContent('Por favor, ingrese un teléfono de contacto válido');
     expect(screen.getByLabelText(/teléfono/i)).toHaveAttribute('aria-invalid', 'true');
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('envía los datos sin la cédula', async () => {
+  it.each([['nombres', 'Al'], ['apellidos', 'Li']])('rechaza %s de 2 caracteres (CP-178)', async (label, value) => {
     const { onSubmit } = setup();
 
+    await userEvent.clear(screen.getByLabelText(new RegExp(label, 'i')));
+    await userEvent.type(screen.getByLabelText(new RegExp(label, 'i')), value);
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('El primer nombre y el primer apellido deben tener entre 3 y 100 caracteres');
+    expect(screen.getByLabelText(new RegExp(label, 'i'))).toHaveAttribute('aria-invalid', 'true');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('exige la dirección con el mensaje de la HU', async () => {
+    const { onSubmit } = setup();
+
+    await userEvent.clear(screen.getByLabelText(/dirección/i));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('La dirección es obligatoria');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('envía el código de país editado y no envía la identificación', async () => {
+    const { onSubmit } = setup();
+
+    await userEvent.clear(screen.getByLabelText('Código de país'));
+    await userEvent.type(screen.getByLabelText('Código de país'), '57');
     await userEvent.clear(screen.getByLabelText(/teléfono/i));
-    await userEvent.type(screen.getByLabelText(/teléfono/i), '0992222222');
+    await userEvent.type(screen.getByLabelText(/teléfono/i), '3001234567');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
 
     expect(onSubmit).toHaveBeenCalledWith({
-      firstName: 'Carlos', lastName: 'Pérez', email: 'cperez@correo.com', phone: '0992222222', address: '',
+      firstName: 'Carlos', lastName: 'Pérez', email: 'cperez@correo.com', phoneCountryCode: '+57', phone: '3001234567',
+      address: 'Av. Amazonas 123',
     });
   });
 

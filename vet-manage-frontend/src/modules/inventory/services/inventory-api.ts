@@ -1,7 +1,23 @@
 import { getJson, patchJson, postJson } from '../../../infrastructure/api/http-client';
-import type { BatchDetail, BatchEntryDraft, BatchEntryResult, CatalogItem, ExpirationAlert, InventoryCategory, Product, ProductDraft, ProductSearchFilters } from '../types';
+import type { ReturnableSaleItem, SaleReturnDraft, SaleReturnResult } from '../types';
+import type { BatchDetail, BatchEntryDraft, BatchEntryResult, BatchInventoryMovement, BatchStockAdjustmentDraft, BatchStockAdjustmentResult, BatchWriteOffDraft, BatchWriteOffResult, CatalogItem, ClinicalUseDraft, ClinicalUseResult, Consultation, ExpirationAlert, InventoryCategory, InventoryMovementsPage, Product, ProductDetail, ProductDraft, ProductSearchFilters, Promotion, PromotionDraft, Sale, SaleDraft } from '../types';
 
 export const inventoryApi = {
+  registerBatchWriteOff(draft: BatchWriteOffDraft) {
+    return postJson<BatchWriteOffResult, BatchWriteOffDraft>('/inventory/write-offs', draft);
+  },
+  // HU-07: productos utilizados durante una consulta.
+  listConsultations() {
+    return getJson<Consultation[]>('/inventory/clinical-uses/consultations');
+  },
+  registerClinicalUse(draft: ClinicalUseDraft) {
+    return postJson<ClinicalUseResult, ClinicalUseDraft>('/inventory/clinical-uses', draft);
+  },
+  listMovements(page = 1, batchId?: string) {
+    const query = new URLSearchParams({ page: String(page), pageSize: '20' });
+    if (batchId) query.set('batchId', batchId);
+    return getJson<InventoryMovementsPage>(`/inventory/movements?${query.toString()}`);
+  },
   listProducts(search = '', filters: ProductSearchFilters = {}) {
     const query = new URLSearchParams();
     const normalizedSearch = search.trim();
@@ -22,10 +38,25 @@ export const inventoryApi = {
     );
   },
   getProduct(id: string) {
-    return getJson<Product>(`/inventory/products/${id}`);
+    return getJson<ProductDetail>(`/inventory/products/${id}`);
   },
   getBatch(id: string) {
     return getJson<BatchDetail>(`/inventory/batches/${id}`);
+  },
+  listBatchMovements(id: string) {
+    return getJson<BatchInventoryMovement[]>(`/inventory/batches/${id}/movements`);
+  },
+  createPromotion(draft: PromotionDraft) {
+    return postJson<Promotion, PromotionDraft>('/inventory/promotions', draft);
+  },
+  listBatchPromotions(id: string) {
+    return getJson<Promotion[]>(`/inventory/batches/${id}/promotions`);
+  },
+  adjustBatchStock(id: string, draft: BatchStockAdjustmentDraft) {
+    return postJson<BatchStockAdjustmentResult, BatchStockAdjustmentDraft>(
+      `/inventory/batches/${id}/adjustments`,
+      draft,
+    );
   },
   listCategories() {
     return getJson<InventoryCategory[]>('/inventory/categories');
@@ -41,6 +72,13 @@ export const inventoryApi = {
   },
   updateProduct(id: string, draft: ProductDraft) {
     return patchJson<Product, ProductDraft>(`/inventory/products/${id}`, draft);
+  },
+  // HU-03: configura o actualiza solo el stock mínimo del producto.
+  updateProductMinimumStock(id: string, minimumStock: number) {
+    return patchJson<{ id: string; minimumStock: number }, { minimumStock: number }>(
+      `/inventory/products/${id}/minimum-stock`,
+      { minimumStock },
+    );
   },
   createCategory(name: string) {
     return postJson<InventoryCategory, { name: string }>('/inventory/categories', { name });
@@ -59,5 +97,19 @@ export const inventoryApi = {
   },
   registerBatchEntry(draft: BatchEntryDraft) {
     return postJson<BatchEntryResult, BatchEntryDraft>('/inventory/batches', draft);
+  },
+  createSale(draft: SaleDraft) {
+    return postJson<Sale, SaleDraft>('/inventory/sales', draft);
+  },
+  listSales() {
+    return getJson<Sale[]>('/inventory/sales');
+  },
+  getReturnableItems(saleId: string) {
+    return getJson<{ saleId: string; items: ReturnableSaleItem[] }>(
+      `/inventory/sales/${encodeURIComponent(saleId)}/returnable-items`,
+    );
+  },
+  registerSaleReturn(draft: SaleReturnDraft, requestId: string) {
+    return postJson<SaleReturnResult, SaleReturnDraft>('/inventory/sale-returns', draft, { 'Idempotency-Key': requestId });
   },
 };

@@ -1,0 +1,80 @@
+# Pipeline de Integración Continua (CI) para desarrollo – Fork Módulo 1.
+# Valida lint, pruebas unitarias y build de API y Frontend en cada PR o push a development.
+name: CI Desarrollo
+
+on:
+  push:
+    branches: [development, 'ci/**']
+  pull_request:
+    branches: [development]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API (lint, test, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vet-manage-api
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: vet-manage-api/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Generar cliente Prisma
+        run: npx prisma generate
+
+      - name: Linter
+        run: npm run lint
+
+      - name: Pruebas unitarias y cobertura
+        run: npm run test:cov
+
+      - name: Subir reporte de cobertura (API)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-api-coverage
+          if-no-files-found: ignore
+          path: vet-manage-api/coverage
+
+      - name: Build
+        run: npm run build
+
+  frontend:
+    name: Frontend (lint, test, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vet-manage-frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: vet-manage-frontend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Linter
+        run: npm run lint
+
+      - name: Pruebas unitarias
+        run: npm test
+
+      - name: Build
+        run: npm run build

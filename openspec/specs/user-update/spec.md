@@ -32,9 +32,10 @@ El sistema SHALL permitir a un usuario con el permiso `users:update` actualizar 
 - **WHEN** el Administrador actualiza los datos de un usuario `INACTIVE`
 - **THEN** el sistema guarda los datos nuevos y el usuario sigue `INACTIVE`
 
-#### Scenario: Teléfono opcional
+#### Scenario: Teléfono obligatorio
 - **WHEN** el Administrador envía el teléfono vacío
-- **THEN** el sistema guarda el usuario sin teléfono
+- **THEN** el sistema no actualiza el usuario
+- **AND** responde HTTP `400` con `"Complete los campos obligatorios"` indicando el campo `phone`
 
 #### Scenario: Envío sin cambios
 - **WHEN** el Administrador envía los mismos datos que ya tiene el usuario
@@ -48,7 +49,7 @@ El sistema SHALL conservar sin cambios la cédula del usuario al actualizarlo; l
 - **THEN** el sistema ignora ese campo, actualiza los demás datos y la cédula no cambia
 
 ### Requirement: Validar los datos del usuario al actualizar
-El sistema SHALL usar los mensajes de los criterios de aceptación de HU-53. El sistema SHALL exigir primer nombre, primer apellido y correo. El correo MUST tener formato válido y hasta 255 caracteres. El teléfono, si se envía, MUST tener de 7 a 15 dígitos con un `+` inicial opcional, igual que en el registro de usuarios (HU-51). Los nombres MUST tener hasta 100 caracteres. Todo error de formato o de longitud MUST responder con `"Formato no válido"`. Las respuestas de error MUST indicar los campos rechazados.
+El sistema SHALL usar los mensajes de los criterios de aceptación de HU-53. El sistema SHALL exigir primer nombre, primer apellido, correo y teléfono. El correo MUST tener formato válido y hasta 255 caracteres. El teléfono MUST ser nacional de 10 dígitos que empiece por `0`, o internacional con `+`, código de país y número (8 a 15 dígitos, E.164), sin extensión; igual que en el registro de usuarios (HU-51). Se guarda sin separadores (espacios, guiones, paréntesis o puntos). El primer nombre y el primer apellido MUST tener de 2 a 100 caracteres. Todo error de formato o de longitud MUST responder con `"Formato no válido"`. Las respuestas de error MUST indicar los campos rechazados.
 
 #### Scenario: Campo obligatorio vacío
 - **WHEN** el Administrador borra el nombre y envía la actualización
@@ -59,6 +60,17 @@ El sistema SHALL usar los mensajes de los criterios de aceptación de HU-53. El 
 - **WHEN** el Administrador envía el correo `"carlos@"` o el teléfono `"0991"`
 - **THEN** el sistema no actualiza el usuario
 - **AND** responde HTTP `400` con `"Formato no válido"` indicando el campo rechazado
+
+#### Scenario: Valores límite de teléfono, nombre y apellido (CP-213)
+- **WHEN** el Administrador envía el teléfono `"099111111"` (9 dígitos) o `"09922222221"` (11 dígitos), o un nombre o apellido de 1 o de 101 caracteres
+- **THEN** el sistema no actualiza el usuario
+- **AND** responde HTTP `400` con `"Formato no válido"` indicando el campo rechazado
+- **WHEN** envía el teléfono `"0992222222"` y un nombre y apellido de 2 o de 100 caracteres
+- **THEN** el sistema guarda los datos y responde HTTP `200`
+
+#### Scenario: Teléfono internacional
+- **WHEN** el Administrador envía el teléfono `"+593 99 222 2222"`
+- **THEN** el sistema guarda el teléfono como `"+593992222222"` y responde HTTP `200`
 
 #### Scenario: Nombres demasiado largos
 - **WHEN** el Administrador envía un nombre o un apellido de más de 100 caracteres

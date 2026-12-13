@@ -6,6 +6,7 @@ import { seedInventory } from './inventory.seed.ts';
 import { seedBreeds } from './breeds.seed.ts';
 import { seedSpecies } from './species.seed.ts';
 import { seedAgendamiento } from './agendamiento.seed.ts';
+import { seedHu28PurchaseOrder } from './modulo-3-tienda-productos/hu-28-purchase-order.seed.ts';
 import { seedHu23Iva } from './modulo-3-tienda-productos/hu-23-iva.seed.ts';
 import { seedHu30Notifications } from './modulo-3-tienda-productos/hu-30-notificaciones.seed.ts';
 
@@ -21,6 +22,9 @@ try {
 
   const result = await seedInventory(prisma);
   console.log(`Inventory seed completado: ${result.categories} categorías, ${result.brands} marcas, ${result.products} productos.`);
+
+  const hu28 = await seedHu28PurchaseOrder(prisma);
+  console.log(`HU-28 seed completado: proveedor demo disponible, orden pendiente ${hu28.orderCreated ? 'creada' : 'ya existente'}.`);
 
   const hu23 = await seedHu23Iva(prisma);
   console.log(`HU-23 seed completado: ${hu23.categories} categorías, ${hu23.products} productos e IVA inicial configurado.`);

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Edición de un cliente desde el listado de clientes (HU-02): acción «Editar» según el permiso y el estado, formulario con la cédula en solo lectura, validación antes de guardar y toast de éxito.
+Edición de un cliente desde el listado de clientes (HU-02): acción «Editar» según el permiso y el estado, formulario con el tipo y el número de identificación en solo lectura, validación antes de guardar y toast de éxito.
 
 ## Requirements
 ### Requirement: Acción «Editar» en el listado de clientes
@@ -21,12 +21,13 @@ La pantalla de clientes SHALL mostrar la acción «Editar» en cada cliente que 
 - **THEN** no se muestra la acción «Editar» en ningún cliente
 
 ### Requirement: Formulario de edición con los datos actuales
-Al elegir «Editar», la pantalla SHALL abrir un formulario con los datos actuales del cliente: cédula, primer nombre, primer apellido, correo, teléfono y dirección. La cédula MUST mostrarse deshabilitada y en solo lectura.
+Al elegir «Editar», la pantalla SHALL abrir un formulario con los datos actuales del cliente: tipo y número de identificación, primer nombre, primer apellido, correo, código de país con teléfono y dirección. El tipo y el número de identificación MUST mostrarse deshabilitados y en solo lectura, sea Cédula o RUC. Si el cliente no tiene código de país registrado, el formulario MUST mostrar `+593`.
 
 #### Scenario: Apertura del formulario
 - **WHEN** el usuario elige «Editar» en el cliente «Carlos Pérez»
 - **THEN** se abre el formulario con los datos actuales de Carlos
-- **AND** el campo de cédula está deshabilitado y no permite cambios
+- **AND** los campos de tipo y número de identificación están deshabilitados y no permiten cambios
+- **AND** el código de país muestra el valor registrado y se puede cambiar
 
 #### Scenario: Correo bloqueado de un cliente que también es personal
 - **WHEN** el usuario edita un cliente cuya persona también tiene un rol del personal
@@ -36,13 +37,25 @@ Al elegir «Editar», la pantalla SHALL abrir un formulario con los datos actual
 El formulario SHALL validar en el navegador los mismos campos y mensajes que el registro de clientes antes de llamar a la API, y MUST resaltar cada campo rechazado.
 
 #### Scenario: Campos obligatorios vacíos
-- **WHEN** el usuario borra el primer nombre y el teléfono y presiona «Guardar Cambios»
+- **WHEN** el usuario borra el primer nombre, el código de país o el teléfono y presiona «Guardar Cambios»
 - **THEN** no se llama a la API
 - **AND** se resaltan los campos vacíos y se muestra `"Por favor, complete todos los campos obligatorios"`
 
-#### Scenario: Correo o teléfono inválido
-- **WHEN** el usuario escribe el correo `"carlos@"` o el teléfono `"0991"` y presiona «Guardar Cambios»
-- **THEN** no se llama a la API y se resalta el campo con `"Por favor, ingrese un correo y número de teléfono válido"`
+#### Scenario: Solo falta la dirección
+- **WHEN** el usuario borra la dirección y presiona «Guardar Cambios»
+- **THEN** no se llama a la API y se resalta la dirección con `"La dirección es obligatoria"`
+
+#### Scenario: Correo inválido
+- **WHEN** el usuario escribe el correo `"carlos@"` y presiona «Guardar Cambios»
+- **THEN** no se llama a la API y se resalta el campo con `"Por favor, ingrese un correo electrónico válido"`
+
+#### Scenario: Código de país o teléfono inválido
+- **WHEN** el usuario escribe un teléfono de menos de 7 dígitos o un código de país sin dígitos y presiona «Guardar Cambios»
+- **THEN** no se llama a la API y se resaltan los campos incorrectos con `"Por favor, ingrese un teléfono de contacto válido"`
+
+#### Scenario: Primer nombre o primer apellido de menos de 3 caracteres (CP-178)
+- **WHEN** el usuario escribe el primer nombre `"Al"` o el primer apellido `"Li"` y presiona «Guardar Cambios»
+- **THEN** no se llama a la API y se resalta el campo con `"El primer nombre y el primer apellido deben tener entre 3 y 100 caracteres"`
 
 #### Scenario: La API rechaza el correo
 - **WHEN** la API responde que el correo ya se encuentra registrado

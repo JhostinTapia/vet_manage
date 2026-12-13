@@ -10,11 +10,18 @@ import { patientApi } from '../services/patient.service';
 vi.mock('../services/species.service', () => ({ speciesApi: { listActiveSpecies: vi.fn() } }));
 vi.mock('../services/breed.service', () => ({ breedApi: { listActiveBreeds: vi.fn() } }));
 vi.mock('../services/patient.service', () => ({
-  patientApi: { registerPatient: vi.fn(), searchActiveClients: vi.fn(), searchPatients: vi.fn() },
+  patientApi: { registerPatient: vi.fn(), searchActiveClients: vi.fn(), searchPatients: vi.fn(), inactivatePatient: vi.fn() },
 }));
 
 let canCreate = true;
-vi.mock('../../auth/auth-context', () => ({ useAuth: () => ({ hasPermission: () => canCreate }) }));
+let canInactivate = true;
+let canReadClinical = true;
+vi.mock('../../auth/auth-context', () => ({
+  useAuth: () => ({
+    hasPermission: (p: string) =>
+      (p === 'pets:create' ? canCreate : p === 'pets:inactivate' ? canInactivate : p === 'medical-history:read' || p === 'medical-history:create' ? canReadClinical : false),
+  }),
+}));
 
 const showToast = vi.fn();
 
@@ -29,7 +36,7 @@ const firulais = {
   reproductiveStatus: 'STERILIZED' as const,
   color: 'Café',
   status: 'ACTIVE' as const,
-  client: { identification: '0961441234', firstName: 'Ana', lastName: 'Pérez' },
+  client: { identification: '0961441234', firstName: 'Ana', lastName: 'Pérez', status: 'ACTIVE' as const },
   species: { id: 'sp-1', name: 'Canino' },
   breed: { id: 'br-1', name: 'Labrador' },
 };
@@ -55,6 +62,8 @@ describe('PatientsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     canCreate = true;
+    canInactivate = true;
+    canReadClinical = true;
     vi.mocked(speciesApi.listActiveSpecies).mockResolvedValue([{ id: 'sp-1', name: 'Canino' }]);
     vi.mocked(patientApi.searchPatients).mockResolvedValue(patientPage({ items: [], total: 0, totalPages: 0 }));
   });
@@ -127,6 +136,16 @@ describe('PatientsPage', () => {
     expect(screen.getByText('Canino · Labrador')).toBeInTheDocument();
     expect(screen.getByText('Ana Pérez')).toBeInTheDocument();
     expect(screen.getByText('Activo')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Consultar historia clínica' })).toBeInTheDocument();
+  });
+
+  it('oculta la acción de historia clínica sin medical-history:read', async () => {
+    canReadClinical = false;
+    vi.mocked(patientApi.searchPatients).mockResolvedValue(patientPage());
+    renderPage();
+
+    await screen.findByRole('table', { name: /pacientes/i });
+    expect(screen.queryByRole('button', { name: 'Consultar historia clínica' })).not.toBeInTheDocument();
   });
 
   it('busca con el término ingresado y reinicia la página', async () => {
@@ -163,6 +182,31 @@ describe('PatientsPage', () => {
 
     expect(await screen.findByText('No se encontraron pacientes que coincidan con la búsqueda')).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: /pacientes/i })).not.toBeInTheDocument();
+  });
+
+  it('muestra Inactivar solo para activos con permiso y confirma la acción', async () => {
+    vi.mocked(patientApi.searchPatients).mockResolvedValue(patientPage({ items: [firulais], total: 1, totalPages: 1 }));
+    vi.mocked(patientApi.inactivatePatient).mockResolvedValue({ id: 'pt-1', status: 'INACTIVE' });
+
+    renderPage();
+
+    const inactivate = await screen.findByRole('button', { name: /Inactivar a Firulais/i });
+    await userEvent.click(inactivate);
+    expect(screen.getByRole('dialog', { name: /inactivar paciente/i })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+
+    await waitFor(() => expect(patientApi.inactivatePatient).toHaveBeenCalledWith('pt-1'));
+    expect(showToast).toHaveBeenCalledWith('Paciente inactivado exitosamente', 'success');
+  });
+
+  it('oculta Inactivar sin permiso', async () => {
+    canInactivate = false;
+    vi.mocked(patientApi.searchPatients).mockResolvedValue(patientPage({ items: [firulais], total: 1, totalPages: 1 }));
+
+    renderPage();
+
+    await screen.findByText('Firulais');
+    expect(screen.queryByRole('button', { name: /Inactivar/i })).not.toBeInTheDocument();
   });
 
   it('navega a la página siguiente conservando el término', async () => {
@@ -234,7 +278,7 @@ describe('PatientsPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Firulais' }));
     await screen.findByRole('dialog', { name: /ficha de firulais/i });
-    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await user.click(screen.getByRole('button', { name: 'Cerrar ficha' }));
 
     expect(screen.queryByRole('dialog', { name: /ficha de firulais/i })).not.toBeInTheDocument();
     expect(screen.getByRole('table', { name: /pacientes/i })).toBeInTheDocument();

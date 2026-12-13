@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { HomeIcon, IdCardIcon, InfoIcon, MailIcon, PhoneIcon, UserIcon } from '../../../common/components/icons';
+import { HomeIcon, IdCardIcon, InfoIcon, MailIcon, UserIcon } from '../../../common/components/icons';
 import { ClientField as Field } from './client-field';
+import { ClientPhoneField } from './client-phone-field';
 import {
-  buildClientUpdateInput, describeApiError, EMAIL_LOCKED_HINT, isEmailLocked, MISSING_FIELDS, sanitizePhone,
-  toEditForm, validateClientUpdate,
+  buildClientUpdateInput, describeApiError, EMAIL_LOCKED_HINT, IDENTIFICATION_LABELS, isEmailLocked, toEditForm,
+  validateClientUpdate,
 } from '../form-rules';
 import type { EditForm, FieldErrors } from '../form-rules';
 import type { ClientListItem, UpdateClientInput } from '../types';
@@ -16,7 +17,7 @@ type ClientEditModalProps = {
   onCancel: () => void;
 };
 
-// Edición de los datos de contacto del cliente (HU-02). La cédula se muestra, pero no se puede cambiar.
+// Edición de los datos de contacto del cliente (HU-02). El tipo y el número de identificación se muestran, pero no se pueden cambiar.
 export function ClientEditModal({ client, onSubmit, onCancel }: ClientEditModalProps) {
   const [form, setForm] = useState<EditForm>(() => toEditForm(client));
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -40,10 +41,9 @@ export function ClientEditModal({ client, onSubmit, onCancel }: ClientEditModalP
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const validation = validateClientUpdate(form);
-    const invalid = Object.values(validation.errors).filter(Boolean);
-    if (invalid.length > 0) {
+    if (validation.message) {
       setErrors(validation.errors);
-      setMessage(validation.missing ? MISSING_FIELDS : invalid[0] ?? null);
+      setMessage(validation.message);
       return;
     }
 
@@ -88,12 +88,11 @@ export function ClientEditModal({ client, onSubmit, onCancel }: ClientEditModalP
         <form onSubmit={submit} noValidate>
           <div className="clients-modal__body">
             <div className="register-card__fields">
-              <Field label="Cédula" hint="La cédula identifica al cliente y no se puede modificar" icon={<IdCardIcon size={16} />}>
-                <input value={client.identification} disabled readOnly />
+              <Field label="Tipo de identificación" hint="No se puede modificar" icon={<IdCardIcon size={16} />}>
+                <input value={IDENTIFICATION_LABELS[client.identificationType]} disabled readOnly />
               </Field>
-              <Field label="Teléfono" required error={errors.phone} icon={<PhoneIcon size={16} />}>
-                <input type="tel" inputMode="numeric" value={form.phone} placeholder="0991234567" autoComplete="off"
-                  disabled={saving} aria-invalid={Boolean(errors.phone)} onChange={(event) => update('phone', sanitizePhone(event.target.value))} />
+              <Field label="Número de identificación" hint="Identifica al cliente y no se puede modificar" icon={<IdCardIcon size={16} />}>
+                <input value={client.identification} disabled readOnly />
               </Field>
               <Field label="Nombres" required error={errors.firstName} icon={<UserIcon size={16} />}>
                 <input value={form.firstName} maxLength={100} disabled={saving} aria-invalid={Boolean(errors.firstName)}
@@ -103,12 +102,14 @@ export function ClientEditModal({ client, onSubmit, onCancel }: ClientEditModalP
                 <input value={form.lastName} maxLength={100} disabled={saving} aria-invalid={Boolean(errors.lastName)}
                   onChange={(event) => update('lastName', event.target.value)} />
               </Field>
-              <Field className="register-card__full" label="Correo electrónico" required error={errors.email}
+              <Field label="Correo electrónico" required error={errors.email}
                 hint={emailLocked ? EMAIL_LOCKED_HINT : undefined} icon={<MailIcon size={16} />}>
                 <input type="email" value={form.email} maxLength={255} autoComplete="off" disabled={saving || emailLocked}
                   readOnly={emailLocked} aria-invalid={Boolean(errors.email)} onChange={(event) => update('email', event.target.value)} />
               </Field>
-              <Field className="register-card__full" label="Dirección" hint="Opcional" error={errors.address} icon={<HomeIcon size={16} />}>
+              <ClientPhoneField code={form.phoneCountryCode} number={form.phone} codeError={errors.phoneCountryCode} numberError={errors.phone}
+                disabled={saving} onCodeChange={(value) => update('phoneCountryCode', value)} onNumberChange={(value) => update('phone', value)} />
+              <Field className="register-card__full" label="Dirección" required error={errors.address} icon={<HomeIcon size={16} />}>
                 <input value={form.address} maxLength={255} autoComplete="off" disabled={saving} aria-invalid={Boolean(errors.address)}
                   onChange={(event) => update('address', event.target.value)} />
               </Field>

@@ -3,7 +3,7 @@ import { ApiError } from '../../infrastructure/api/http-client';
 import {
   buildUserUpdateInput, describeApiError, INVALID_FORMAT, MAIL_FAILED, MISSING_FIELDS, registrationOutcome, sanitizePhone,
   toEditForm,
-  validateRegistration, validateUserUpdate,
+  composePhone, isValidPhone, sanitizePhoneCode, splitPhone, validateRegistration, validateUserUpdate,
 } from './form-rules';
 import type { Form } from './form-rules';
 
@@ -12,7 +12,8 @@ const valid: Form = {
   firstName: 'María',
   lastName: 'López',
   email: 'maria@clinica.com',
-  phone: '',
+  phoneCode: '+593',
+  phone: '0991234567',
   roles: ['veterinarian'],
 };
 
@@ -21,11 +22,11 @@ describe('validateRegistration', () => {
     expect(validateRegistration(valid)).toEqual({ errors: {}, missing: false });
   });
 
-  it('marca el correo y los roles vacíos con el mensaje de campos obligatorios', () => {
-    const { errors, missing } = validateRegistration({ ...valid, email: '  ', roles: [] });
+  it('marca el correo, el teléfono y los roles vacíos con el mensaje de campos obligatorios', () => {
+    const { errors, missing } = validateRegistration({ ...valid, email: '  ', phone: ' ', roles: [] });
 
     expect(missing).toBe(true);
-    expect(errors).toEqual({ email: MISSING_FIELDS, roles: MISSING_FIELDS });
+    expect(errors).toEqual({ email: MISSING_FIELDS, phone: MISSING_FIELDS, roles: MISSING_FIELDS });
   });
 
   it('rechaza una cédula corta o con verificador incorrecto', () => {
@@ -96,11 +97,20 @@ describe('registrationOutcome', () => {
 });
 
 describe('validateUserUpdate (HU-53)', () => {
-  const edit = { firstName: 'Carlos', lastName: 'Pérez', email: 'cperez@correo.com', phone: '0991111111' };
+  const edit = { firstName: 'Carlos', lastName: 'Pérez', email: 'cperez@correo.com', phoneCode: '+593', phone: '0991111111' };
 
-  it('no reporta errores con datos válidos y el teléfono vacío', () => {
+  it('no reporta errores con datos válidos', () => {
     expect(validateUserUpdate(edit)).toEqual({ errors: {}, missing: false });
-    expect(validateUserUpdate({ ...edit, phone: '' })).toEqual({ errors: {}, missing: false });
+  });
+
+  it('marca el teléfono vacío con "Complete los campos obligatorios"', () => {
+    expect(validateUserUpdate({ ...edit, phone: '  ' })).toEqual({ errors: { phone: MISSING_FIELDS }, missing: true });
+  });
+
+  it('acepta nombre y apellido de 2 y de 100 caracteres y un teléfono internacional (CP-213)', () => {
+    expect(validateUserUpdate({ ...edit, firstName: 'Al', lastName: 'Al' }).errors).toEqual({});
+    expect(validateUserUpdate({ ...edit, firstName: 'N'.repeat(100), lastName: 'N'.repeat(100) }).errors).toEqual({});
+    expect(validateUserUpdate({ ...edit, phone: '+593 99 222 2222' }).errors).toEqual({});
   });
 
   it('marca el nombre vacío con "Complete los campos obligatorios"', () => {
@@ -110,7 +120,16 @@ describe('validateUserUpdate (HU-53)', () => {
     expect(result.errors).toEqual({ firstName: 'Complete los campos obligatorios' });
   });
 
-  it.each([[{ email: 'carlos@' }, 'email'], [{ phone: '0991' }, 'phone'], [{ lastName: 'P'.repeat(101) }, 'lastName']])(
+  it.each([
+    [{ email: 'carlos@' }, 'email'],
+    [{ phone: '0991' }, 'phone'],
+    [{ phone: '099111111' }, 'phone'],
+    [{ phone: '09922222221' }, 'phone'],
+    [{ firstName: 'A' }, 'firstName'],
+    [{ lastName: 'A' }, 'lastName'],
+    [{ firstName: 'N'.repeat(101) }, 'firstName'],
+    [{ lastName: 'P'.repeat(101) }, 'lastName'],
+  ])(
     'marca %j con "Formato no válido"',
     (override, field) => {
       expect(validateUserUpdate({ ...edit, ...override }).errors).toEqual({ [field]: INVALID_FORMAT });
@@ -120,13 +139,18 @@ describe('validateUserUpdate (HU-53)', () => {
 
 describe('buildUserUpdateInput y toEditForm (HU-53)', () => {
   it('recorta los datos', () => {
-    expect(buildUserUpdateInput({ firstName: ' Carlos ', lastName: 'Pérez ', email: ' c@x.com', phone: ' ' }))
+    expect(buildUserUpdateInput({ firstName: ' Carlos ', lastName: 'Pérez ', email: ' c@x.com', phoneCode: '+593', phone: ' ' }))
       .toEqual({ firstName: 'Carlos', lastName: 'Pérez', email: 'c@x.com', phone: '' });
+  });
+
+  it('une el código de país con el número', () => {
+    expect(buildUserUpdateInput({ firstName: 'Carlos', lastName: 'Pérez', email: 'c@x.com', phoneCode: '+1', phone: '305 555 0123' }).phone)
+      .toBe('+1 305 555 0123');
   });
 
   it('llena el formulario sin nulos', () => {
     expect(toEditForm({ firstName: 'Carlos', lastName: 'Pérez', email: 'c@x.com', phone: null }))
-      .toEqual({ firstName: 'Carlos', lastName: 'Pérez', email: 'c@x.com', phone: '' });
+      .toEqual({ firstName: 'Carlos', lastName: 'Pérez', email: 'c@x.com', phoneCode: '+593', phone: '' });
   });
 });
 
@@ -149,14 +173,81 @@ describe('describeApiError en la edición (HU-53)', () => {
 describe('sanitizePhone (HU-53)', () => {
   it.each([
     ['09a9b1c', '0991'],
-    ['099 222-2222', '0992222222'],
-    ['+593 99 222 2222', '+593992222222'],
+    ['099 222-2222', '099 222-2222'],
+    ['+593 (99) 222.2222', '+593 (99) 222.2222'],
+    ['0992222222 ext 12', '0992222222  12'],
     ['59+3', '593'],
     ['++593', '+593'],
-    ['1234567890123456789', '1234567890123456'],
-    ['+12345678901234567', '+123456789012345'],
+    ['  +593', '+593'],
+    ['1'.repeat(35), '1'.repeat(20)],
     ['abc', ''],
   ])('convierte %j en %j', (value, expected) => {
     expect(sanitizePhone(value)).toBe(expected);
+  });
+});
+
+describe('isValidPhone (HU-51 y HU-53)', () => {
+  it.each([
+    '0992222222',
+    '099 222-2222',
+    '+593992222222',
+    '+593 99 222 2222',
+    '+1 (305) 555-0123',
+    '+593 2 222 2222',
+    '+123456789012345',
+  ])('acepta %j', (phone) => {
+    expect(isValidPhone(phone)).toBe(true);
+  });
+
+  it.each([
+    '0991',
+    '099111111',
+    '09922222221',
+    '992222222',
+    '593992222222',
+    '+0593992222222',
+    '+1234567',
+    '+1234567890123456',
+    '0992222222 ext. 12',
+    '0992222222x12',
+  ])('rechaza %j', (phone) => {
+    expect(isValidPhone(phone)).toBe(false);
+  });
+});
+
+describe('código de país del teléfono (HU-51 y HU-53)', () => {
+  it.each([
+    ['+593', '0992222222', '0992222222'],
+    ['+593', '992222222', '+593 992222222'],
+    ['+1', '305 555 0123', '+1 305 555 0123'],
+    ['+44', '07911 123456', '+44 7911 123456'],
+    ['+593', '+57 300 123 4567', '+57 300 123 4567'],
+    ['+593', '  ', ''],
+  ])('compone %s y %j como %j', (code, number, expected) => {
+    expect(composePhone(code, number)).toBe(expected);
+  });
+
+  it.each([
+    [null, { phoneCode: '+593', phone: '' }],
+    ['0991111111', { phoneCode: '+593', phone: '0991111111' }],
+    ['+593992222222', { phoneCode: '+593', phone: '992222222' }],
+    ['+13055550123', { phoneCode: '+1', phone: '3055550123' }],
+    ['+9715012345678', { phoneCode: '+593', phone: '+9715012345678' }],
+  ])('separa %j en código y número', (phone, expected) => {
+    expect(splitPhone(phone)).toEqual(expected);
+  });
+
+  it.each([['593', '+593'], ['+1a', '+1'], ['+12345', '+1234'], ['', '+']])('deja el código %j como %j', (value, expected) => {
+    expect(sanitizePhoneCode(value)).toBe(expected);
+  });
+
+  it('valida el teléfono compuesto y un código de país inválido', () => {
+    const edit = { firstName: 'Carlos', lastName: 'Pérez', email: 'cperez@correo.com' };
+
+    expect(validateUserUpdate({ ...edit, phoneCode: '+593', phone: '099111111' }).errors).toEqual({ phone: INVALID_FORMAT });
+    expect(validateUserUpdate({ ...edit, phoneCode: '+593', phone: '992222222' }).errors).toEqual({});
+    expect(validateUserUpdate({ ...edit, phoneCode: '+1', phone: '305 555 0123' }).errors).toEqual({});
+    expect(validateUserUpdate({ ...edit, phoneCode: '+', phone: '992222222' }).errors).toEqual({ phone: INVALID_FORMAT });
+    expect(validateUserUpdate({ ...edit, phoneCode: '+', phone: '' }).errors).toEqual({ phone: MISSING_FIELDS });
   });
 });

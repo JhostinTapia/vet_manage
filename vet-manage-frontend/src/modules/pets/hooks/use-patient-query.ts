@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { patientApi } from '../services/patient.service';
-import type { PatientQuery, PatientSearchResponse } from '../types';
+import type { PatientQuery, PatientSearchItem, PatientSearchResponse } from '../types';
 
 export const PATIENT_SEARCH_VALIDATION_MESSAGE =
   'Ingrese al menos 2 caracteres para buscar por nombre o el código del paciente';
@@ -82,6 +82,15 @@ export function usePatientQuery() {
     setQuery({ ...query, page });
   }, [query]);
 
+  // Reemplaza una fila del resultado sin volver a consultar (por ejemplo, tras editar un paciente).
+  // Reemplaza una fila del resultado sin volver a consultar (por ejemplo, tras editar un paciente).
+  const replaceItem = useCallback((patient: PatientSearchItem) => {
+    setResult((current) => ({
+      ...current,
+      items: current.items.map((item) => (item.id === patient.id ? patient : item)),
+    }));
+  }, []);
+
   return {
     search,
     setSearch,
@@ -94,6 +103,7 @@ export function usePatientQuery() {
     runSearch,
     clearSearch,
     goToPage,
+    replaceItem,
     totalPages: Math.max(1, result.totalPages || Math.ceil(result.total / result.pageSize)),
   };
 }

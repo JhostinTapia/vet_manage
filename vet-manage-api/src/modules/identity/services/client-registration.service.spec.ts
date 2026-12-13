@@ -8,10 +8,12 @@ import { ClientRegistrationService, CLIENT_MESSAGES } from './client-registratio
 const CLIENT_ROLE = { id: 'r-client', name: 'client', displayName: 'Cliente' };
 
 const valid = {
+  identificationType: 'CEDULA',
   identification: '1710034065',
   firstName: 'María',
   lastName: 'López',
   email: 'MLopez@Vetmanage.com ',
+  phoneCountryCode: '+593',
   phone: '0991234567',
   address: 'Av. Principal 123',
 };
@@ -83,10 +85,12 @@ describe('ClientRegistrationService', () => {
       expect(message).toBe(CLIENT_MESSAGES.registered);
       expect(ctx.tx.person.create).toHaveBeenCalledWith({
         data: {
+          identificationType: 'CEDULA',
           identification: '1710034065',
           firstName: 'María',
           lastName: 'López',
           email: 'mlopez@vetmanage.com',
+          phoneCountryCode: '+593',
           phone: '0991234567',
           address: 'Av. Principal 123',
         },
@@ -134,9 +138,26 @@ describe('ClientRegistrationService', () => {
       expect(ctx.prisma.$transaction).not.toHaveBeenCalled();
     });
 
-    it('acepta la dirección vacía', async () => {
-      await ctx.service.register({ ...valid, address: '  ' }, 'admin-1');
-      expect(ctx.tx.person.create.mock.calls[0][0].data.address).toBeNull();
+    it('exige la dirección con el mensaje de la HU (escenario 11)', async () => {
+      const error = await rejection(ctx.service.register({ ...valid, address: '  ' }, 'admin-1'));
+
+      expect(error).toMatchObject({ statusCode: 400, message: 'La dirección es obligatoria', code: 'CLIENT_ADDRESS_REQUIRED', errors: ['address'] });
+      expect(ctx.prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('registra un cliente con RUC y otro código de país (escenarios 2 y 8)', async () => {
+      const { client } = await ctx.service.register(
+        { ...valid, identificationType: 'RUC', identification: '1710034065001', phoneCountryCode: '+57', phone: '3001234567' },
+        'admin-1',
+      );
+
+      expect(ctx.tx.person.create.mock.calls[0][0].data).toMatchObject({
+        identificationType: 'RUC',
+        identification: '1710034065001',
+        phoneCountryCode: '+57',
+        phone: '3001234567',
+      });
+      expect(client).toMatchObject({ identificationType: 'RUC', phoneCountryCode: '+57' });
     });
 
     it('ignora roles heredados y asigna siempre el rol client', async () => {
@@ -268,6 +289,8 @@ describe('ClientRegistrationService', () => {
       ['firstName', { firstName: '' }],
       ['lastName', { lastName: undefined }],
       ['phone', { phone: '  ' }],
+      ['identificationType', { identificationType: '' }],
+      ['phoneCountryCode', { phoneCountryCode: ' ' }],
     ])('rechaza si falta %s', async (field, override) => {
       const error = await rejection(ctx.service.register({ ...valid, ...override } as ClientRegistrationDto, 'admin-1'));
 
@@ -283,7 +306,9 @@ describe('ClientRegistrationService', () => {
 
     it('lista todos los campos faltantes, incluido el teléfono', async () => {
       const error = await rejection(ctx.service.register({} as ClientRegistrationDto, 'admin-1'));
-      expect(error.errors).toEqual(['identification', 'firstName', 'lastName', 'email', 'phone']);
+      expect(error.errors).toEqual([
+        'identificationType', 'identification', 'firstName', 'lastName', 'email', 'phoneCountryCode', 'phone', 'address',
+      ]);
     });
   });
 
@@ -330,7 +355,7 @@ describe('ClientRegistrationService', () => {
 
       expect(error).toMatchObject({
         statusCode: 409,
-        message: 'Número de cédula ya registrado',
+        message: 'Número de identificación ya registrado',
         code: 'CLIENT_IDENTIFICATION_TAKEN',
       });
       expect(ctx.tx.userRole.create).not.toHaveBeenCalled();
@@ -345,10 +370,25 @@ describe('ClientRegistrationService', () => {
     },
   );
 
-  it('rechaza la cédula con formato inválido', async () => {
+  it('rechaza la cédula con formato inválido (escenario 5)', async () => {
     const error = await rejection(ctx.service.register({ ...valid, identification: '11045' }, 'admin-1'));
 
     expect(error).toMatchObject({ statusCode: 400, message: 'Número de cédula no válido', code: 'CLIENT_INVALID_IDENTIFICATION' });
+  });
+
+  it.each(['1710034065', '17100340650011', '1710034065000', '1710034064001'])(
+    'rechaza el RUC %s (escenario 6)',
+    async (identification) => {
+      const error = await rejection(ctx.service.register({ ...valid, identificationType: 'RUC', identification }, 'admin-1'));
+
+      expect(error).toMatchObject({ statusCode: 400, message: 'Número de RUC no válido', code: 'CLIENT_INVALID_RUC', errors: ['identification'] });
+    },
+  );
+
+  it('rechaza un tipo de identificación desconocido', async () => {
+    const error = await rejection(ctx.service.register({ ...valid, identificationType: 'PASAPORTE' }, 'admin-1'));
+
+    expect(error).toMatchObject({ statusCode: 400, code: 'CLIENT_INVALID_IDENTIFICATION_TYPE', errors: ['identificationType'] });
   });
 
   it('rechaza el correo ya registrado', async () => {
@@ -389,28 +429,39 @@ describe('ClientRegistrationService', () => {
     it.each([
       ['correo', { email: 'ana@' }, 'CLIENT_INVALID_EMAIL', ['email']],
       ['teléfono alfabético', { phone: '12ab' }, 'CLIENT_INVALID_PHONE', ['phone']],
-      ['teléfono de 9 dígitos', { phone: '099123456' }, 'CLIENT_INVALID_PHONE', ['phone']],
-      ['teléfono de 11 dígitos', { phone: '09912345678' }, 'CLIENT_INVALID_PHONE', ['phone']],
-      ['teléfono con prefijo distinto de 09', { phone: '0123456789' }, 'CLIENT_INVALID_PHONE', ['phone']],
-      ['teléfono con prefijo internacional', { phone: '+593991234567' }, 'CLIENT_INVALID_PHONE', ['phone']],
-      ['nombre', { firstName: 'x'.repeat(101) }, 'CLIENT_INVALID_NAME', ['firstName', 'lastName']],
+      ['teléfono de 6 dígitos', { phone: '099123' }, 'CLIENT_INVALID_PHONE', ['phone']],
+      ['teléfono de 13 dígitos', { phone: '0991234567890' }, 'CLIENT_INVALID_PHONE', ['phone']],
+      ['teléfono con símbolos', { phone: '099-123-4567' }, 'CLIENT_INVALID_PHONE', ['phone']],
+      ['código de país sin "+"', { phoneCountryCode: '593' }, 'CLIENT_INVALID_PHONE', ['phoneCountryCode']],
+      ['código de país de 4 dígitos', { phoneCountryCode: '+5933' }, 'CLIENT_INVALID_PHONE', ['phoneCountryCode']],
+      ['nombre largo', { firstName: 'x'.repeat(101) }, 'CLIENT_INVALID_NAME', ['firstName']],
+      ['nombre de 2 caracteres', { firstName: 'Al' }, 'CLIENT_INVALID_NAME', ['firstName']],
+      ['apellido de 2 caracteres', { lastName: 'Li' }, 'CLIENT_INVALID_NAME', ['lastName']],
       ['dirección', { address: 'x'.repeat(256) }, 'CLIENT_INVALID_ADDRESS', ['address']],
     ])('rechaza %s', async (_name, override, code, fields) => {
       const error = await rejection(ctx.service.register({ ...valid, ...override }, 'admin-1'));
 
-      const message = code === 'CLIENT_INVALID_EMAIL' || code === 'CLIENT_INVALID_PHONE'
-        ? 'Por favor, ingrese un correo y número de teléfono válido'
-        : code === 'CLIENT_INVALID_NAME'
-          ? 'Los nombres y apellidos no pueden superar 100 caracteres'
-          : 'Dirección no válida';
+      const messages: Record<string, string> = {
+        CLIENT_INVALID_EMAIL: 'Por favor, ingrese un correo electrónico válido',
+        CLIENT_INVALID_PHONE: 'Por favor, ingrese un teléfono de contacto válido',
+        CLIENT_INVALID_NAME: 'El primer nombre y el primer apellido deben tener entre 3 y 100 caracteres',
+        CLIENT_INVALID_ADDRESS: 'Dirección no válida',
+      };
+      const message = messages[code];
       expect(error).toMatchObject({ statusCode: 400, message, code, errors: fields });
       expect(ctx.prisma.$transaction).not.toHaveBeenCalled();
     });
 
-    it('acepta un teléfono de 10 dígitos con prefijo 09', async () => {
-      await ctx.service.register({ ...valid, phone: '0999999999' }, 'admin-1');
+    it.each(['0999999', '0999999999', '099999999999'])('acepta un teléfono de 7 a 12 dígitos: %s', async (phone) => {
+      await ctx.service.register({ ...valid, phone }, 'admin-1');
 
-      expect(ctx.tx.person.create.mock.calls[0][0].data.phone).toBe('0999999999');
+      expect(ctx.tx.person.create.mock.calls[0][0].data.phone).toBe(phone);
+    });
+
+    it('acepta nombre y apellido de 3 caracteres', async () => {
+      await ctx.service.register({ ...valid, firstName: 'Ana', lastName: 'Paz' }, 'admin-1');
+
+      expect(ctx.tx.person.create.mock.calls[0][0].data).toMatchObject({ firstName: 'Ana', lastName: 'Paz' });
     });
   });
 

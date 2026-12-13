@@ -9,7 +9,7 @@ import type { Breed, RegisterBreedDraft, Species, SpeciesOption } from '../types
 
 const SEARCH_DELAY_MS = 300;
 const SEARCH_MAX = 100;
-export const NO_BREEDS_FOUND = 'No se encontraron razas con el criterio ingresado';
+export const NO_BREEDS_FOUND = 'No se encontraron razas';
 
 function EditIcon() {
   return (
@@ -82,7 +82,8 @@ export function BreedsPage() {
   const canChangeStatus = hasPermission('breeds:change-status');
   const showActions = canUpdate || canChangeStatus;
   const modalOpen = isCreateOpen || editingBreed !== null;
-  const hasFilters = debouncedSearch.trim() !== '' || speciesFilter !== '';
+  const hasFilters = debouncedSearch !== '' || speciesFilter !== '';
+  const whitespaceOnlySearch = debouncedSearch.length > 0 && debouncedSearch.trim().length === 0;
 
   // Espera 300 ms sin escribir antes de consultar.
   useEffect(() => {
@@ -107,6 +108,15 @@ export function BreedsPage() {
 
   useEffect(() => {
     let cancelled = false;
+    if (whitespaceOnlySearch) {
+      setBreeds([]);
+      setListError(null);
+      setListLoading(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+
     breedApi.listBreeds({ search: debouncedSearch, speciesId: speciesFilter || undefined })
       .then((items) => {
         if (!cancelled) {
@@ -126,7 +136,7 @@ export function BreedsPage() {
     return () => {
       cancelled = true;
     };
-  }, [debouncedSearch, speciesFilter]);
+  }, [debouncedSearch, speciesFilter, whitespaceOnlySearch]);
 
   const loadSpecies = useCallback(async () => {
     setSpeciesLoading(true);
@@ -226,6 +236,7 @@ export function BreedsPage() {
       `¿Confirmas que deseas ${action} la raza "${breed.name}"?`,
       `Sí, ${action}`,
       activating ? 'success' : 'danger',
+      'Cancelar',
     );
     if (!accepted) return;
 
@@ -249,40 +260,39 @@ export function BreedsPage() {
 
   return (
     <div>
-      {canCreate && (
-        <div className="species-toolbar">
+      <div className="species-toolbar">
+        <div className="catalog-toolbar breeds-filters">
+          <label className="search-field">
+            <PawIcon size={15} />
+            <input
+              type="search"
+              aria-label="Buscar raza por nombre"
+              placeholder="Buscar raza por nombre"
+              maxLength={SEARCH_MAX}
+              value={search}
+              onChange={(event) => setSearch(event.target.value.slice(0, SEARCH_MAX))}
+            />
+          </label>
+          <select
+            className="breeds-filters__species"
+            aria-label="Filtrar por especie"
+            value={speciesFilter}
+            onChange={(event) => setSpeciesFilter(event.target.value)}
+          >
+            <option value="">Todas las especies</option>
+            {filterSpecies.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.isActive ? option.name : `${option.name} (inactiva)`}
+              </option>
+            ))}
+          </select>
+        </div>
+        {canCreate && (
           <button type="button" className="button button--primary" onClick={openCreateModal}>
             <PlusIcon size={16} />
             Nueva raza
           </button>
-        </div>
-      )}
-
-      <div className="catalog-toolbar breeds-filters">
-        <label className="search-field">
-          <PawIcon size={15} />
-          <input
-            type="search"
-            aria-label="Buscar raza por nombre"
-            placeholder="Buscar raza por nombre"
-            maxLength={SEARCH_MAX}
-            value={search}
-            onChange={(event) => setSearch(event.target.value.slice(0, SEARCH_MAX))}
-          />
-        </label>
-        <select
-          className="breeds-filters__species"
-          aria-label="Filtrar por especie"
-          value={speciesFilter}
-          onChange={(event) => setSpeciesFilter(event.target.value)}
-        >
-          <option value="">Todas las especies</option>
-          {filterSpecies.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.isActive ? option.name : `${option.name} (inactiva)`}
-            </option>
-          ))}
-        </select>
+        )}
       </div>
 
       {listLoading ? (

@@ -10,6 +10,8 @@ export const SPECIES_STATUS_MESSAGES = {
   notFound: 'Especie no encontrada',
   inactivated: 'Especie inactivada correctamente',
   activated: 'Especie activada correctamente',
+  alreadyActive: 'La especie ya está activa',
+  alreadyInactive: 'La especie ya está inactiva',
 } as const;
 
 const statusLabel = (isActive: boolean) => (isActive ? 'Activa' : 'Inactiva');
@@ -32,10 +34,20 @@ export class ChangeSpeciesStatusService {
     const species = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.species.findUnique({ where: { id } });
       if (!existing) throw ApiException.notFound(SPECIES_STATUS_MESSAGES.notFound);
-      // Ya está en el estado pedido: no se escribe ni se audita de nuevo.
-      if (existing.isActive === isActive) return existing;
+      // Ya está en el estado pedido: la transición es redundante y se rechaza sin escribir ni auditar (CP-195).
+      if (existing.isActive === isActive) {
+        throw isActive
+          ? new ApiException(SPECIES_STATUS_MESSAGES.alreadyActive, 409, [], 'SPECIES_ALREADY_ACTIVE')
+          : new ApiException(SPECIES_STATUS_MESSAGES.alreadyInactive, 409, [], 'SPECIES_ALREADY_INACTIVE');
+      }
 
-      const updated = await this.speciesRepository.updateStatus(id, isActive, tx);
+      const updated = await this.speciesRepository.updateStatusIfCurrent(id, existing.isActive, isActive, tx);
+      if (!updated) {
+        throw isActive
+          ? new ApiException(SPECIES_STATUS_MESSAGES.alreadyActive, 409, [], 'SPECIES_ALREADY_ACTIVE')
+          : new ApiException(SPECIES_STATUS_MESSAGES.alreadyInactive, 409, [], 'SPECIES_ALREADY_INACTIVE');
+      }
+
       await this.audit.record(tx, {
         actorId,
         action: isActive ? AUDIT_ACTIONS.activate : AUDIT_ACTIONS.inactivate,

@@ -30,21 +30,33 @@ describe('validateUserContact', () => {
     });
   });
 
-  it.each([[''], ['   '], [undefined], [null]])('deja el teléfono en null cuando llega %j', (phone) => {
-    expect(validateUserContact(valid({ phone })).phone).toBeNull();
+  it.each([[''], ['   '], [undefined], [null]])('exige el teléfono cuando llega %j', (phone) => {
+    const error = rejection(valid({ phone }));
+
+    expect(error.message).toBe('Complete los campos obligatorios');
+    expect(error.code).toBe('USER_MISSING_FIELDS');
+    expect(error.errors).toEqual(['phone']);
   });
 
-  it('acepta el teléfono con prefijo internacional', () => {
-    expect(validateUserContact(valid({ phone: '+593992222222' })).phone).toBe('+593992222222');
+  it.each([
+    ['0992222222', '0992222222'],
+    ['099 222-2222', '0992222222'],
+    ['+593992222222', '+593992222222'],
+    ['+593 99 222 2222', '+593992222222'],
+    ['+1 (305) 555-0123', '+13055550123'],
+    ['+593 2 222 2222', '+59322222222'],
+    ['+123456789012345', '+123456789012345'],
+  ])('acepta el teléfono %j y lo guarda como %j', (phone, stored) => {
+    expect(validateUserContact(valid({ phone })).phone).toBe(stored);
   });
 
   it('lista los obligatorios vacíos con el mensaje de la HU', () => {
-    const error = rejection({ firstName: ' ', lastName: '', email: undefined });
+    const error = rejection({ firstName: ' ', lastName: '', email: undefined, phone: '' });
 
     expect(error.message).toBe('Complete los campos obligatorios');
     expect(error.statusCode).toBe(400);
     expect(error.code).toBe('USER_MISSING_FIELDS');
-    expect(error.errors).toEqual(['firstName', 'lastName', 'email']);
+    expect(error.errors).toEqual(['firstName', 'lastName', 'email', 'phone']);
   });
 
   it('trata como vacío un valor que no es texto', () => {
@@ -59,7 +71,19 @@ describe('validateUserContact', () => {
     expect(error.errors).toEqual(['email']);
   });
 
-  it.each([['0991'], ['09922a2222'], ['1234567890123456']])('rechaza el teléfono %s con "Formato no válido"', (phone) => {
+  it.each([
+    ['0991'],
+    ['099111111'], // 9 dígitos (CP-213)
+    ['09922222221'], // 11 dígitos (CP-213)
+    ['992222222'], // nacional sin el 0 inicial
+    ['09922a2222'],
+    ['593992222222'], // internacional sin "+"
+    ['+0593992222222'],
+    ['+1234567'], // menos de 8 dígitos
+    ['+1234567890123456'], // más de 15 dígitos
+    ['0992222222 ext. 12'], // no se admiten extensiones
+    ['0992222222x12'],
+  ])('rechaza el teléfono %s con "Formato no válido"', (phone) => {
     const error = rejection(valid({ phone }));
 
     expect(error.message).toBe('Formato no válido');
@@ -67,11 +91,26 @@ describe('validateUserContact', () => {
     expect(error.errors).toEqual(['phone']);
   });
 
-  it('rechaza solo el nombre que supera 100 caracteres con "Formato no válido"', () => {
-    const error = rejection(valid({ firstName: 'C'.repeat(101) }));
+  it.each([['firstName'], ['lastName']] as const)('acepta %s de 2 y de 100 caracteres (CP-213)', (field) => {
+    expect(validateUserContact(valid({ [field]: 'Al' }))[field]).toBe('Al');
+    expect(validateUserContact(valid({ [field]: 'N'.repeat(100) }))[field]).toHaveLength(100);
+  });
+
+  it.each([
+    ['firstName', 'A'],
+    ['firstName', 'C'.repeat(101)],
+    ['lastName', 'A'],
+    ['lastName', 'P'.repeat(101)],
+  ] as const)('rechaza solo %s con %j y "Formato no válido" (CP-213)', (field, value) => {
+    const error = rejection(valid({ [field]: value }));
 
     expect(error.message).toBe('Formato no válido');
+    expect(error.statusCode).toBe(400);
     expect(error.code).toBe('USER_INVALID_NAME');
-    expect(error.errors).toEqual(['firstName']);
+    expect(error.errors).toEqual([field]);
+  });
+
+  it('cuenta el largo del nombre sin los espacios de los extremos', () => {
+    expect(rejection(valid({ firstName: '  A  ' })).errors).toEqual(['firstName']);
   });
 });

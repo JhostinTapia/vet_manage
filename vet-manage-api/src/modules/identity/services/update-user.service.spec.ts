@@ -96,10 +96,13 @@ describe('UpdateUserService', () => {
     expect(result.user.identification).toBe('1710034065');
   });
 
-  it('guarda el teléfono vacío como null', async () => {
-    await service.update('u1', input({ phone: '' }), 'admin');
-
-    expect(tx.person.update).toHaveBeenCalledWith({ where: { id: 'p1' }, data: { phone: null } });
+  it('rechaza el teléfono vacío porque es obligatorio, sin escribir', async () => {
+    await expect(service.update('u1', input({ phone: '' }), 'admin')).rejects.toMatchObject({
+      statusCode: 400,
+      message: 'Complete los campos obligatorios',
+      errors: ['phone'],
+    });
+    expect(tx.person.update).not.toHaveBeenCalled();
   });
 
   it('responde éxito sin escribir, auditar ni avisar cuando nada cambia', async () => {

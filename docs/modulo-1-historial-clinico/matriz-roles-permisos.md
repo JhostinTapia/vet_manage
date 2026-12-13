@@ -1,6 +1,6 @@
 # Matriz de roles y permisos – Módulo 1
 
-Qué puede hacer cada rol en el Módulo 1 – Historial Clínico y en la parte de autenticación. Se basa en la matriz de roles y permisos del grupo (06/11/2026), detallada por función y con la HU de cada una.
+Qué puede hacer cada rol en el Módulo 1 – Historial Clínico y en la parte de autenticación. Se basa en la matriz actualizada de roles y permisos, detallada por función y con la HU de cada una (las funciones sin HU asignada se indican con `—`).
 
 - ✅ el rol puede realizar la función.
 - — el rol no tiene acceso.
@@ -51,10 +51,10 @@ Funciones que dependen del rol.
 | -------------------- | ----- | :-----------: | :-----: | :---------: | :-----------------: | :-----------: | :----: | :-------: |
 | Registrar paciente   | HU-07 |       —       |   ✅    |      —      |          —          |      ✅       |   —    |     —     |
 | Actualizar paciente  | HU-08 |       —       |   ✅    |     ✅      |          —          |      ✅       |   —    |     —     |
-| Inactivar paciente   | HU-10 |       —       |   ✅    |      —      |          —          |      ✅       |   —    |     —     |
+| Inactivar paciente   | HU-10 |       —       |   ✅    |     ✅      |          —          |      ✅       |   —    |     —     |
 | Activar paciente     | HU-11 |       —       |   ✅    |      —      |          —          |      ✅       |   —    |     —     |
 | Consultar pacientes  | HU-12 |       —       |   ✅    |     ✅      |         ✅          |      ✅       |   —    |     —     |
-| Dar de baja paciente | HU-09 |       —       |   ✅    |     ✅      |          —          |       —       |   —    |     —     |
+| Dar de baja paciente | HU-09 |       —       |   ✅    |      —      |          —          |       —       |   —    |     —     |
 
 ### 2.4 Especies y razas
 
@@ -84,45 +84,53 @@ Funciones que dependen del rol.
 | Función                   | HU    | Administrador | Gerente | Veterinario | Técnico Veterinario | Recepcionista | Cajero | Bodeguero |
 | ------------------------- | ----- | :-----------: | :-----: | :---------: | :-----------------: | :-----------: | :----: | :-------: |
 | Registrar y editar receta | HU-34 |       —       |    —    |     ✅      |          —          |       —       |   —    |     —     |
-| Consultar recetas         | HU-35 |       —       |    —    |     ✅      |          —          |       —       |   —    |     —     |
-| Generar receta en PDF     | HU-36 |       —       |    —    |     ✅      |          —          |       —       |   —    |     —     |
+| Consultar recetas         | HU-35 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
+| Generar receta en PDF     | HU-36 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
 
 ### 2.7 Vacunación y desparasitación
 
-| Función                     | HU    | Administrador | Gerente | Veterinario | Técnico Veterinario | Recepcionista | Cajero | Bodeguero |
-| --------------------------- | ----- | :-----------: | :-----: | :---------: | :-----------------: | :-----------: | :----: | :-------: |
-| Registrar vacunación        | HU-21 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
-| Editar vacunación           | HU-22 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
-| Consultar vacunaciones      | HU-23 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
-| Anular vacunación           | HU-24 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
-| Registrar desparasitación   | HU-25 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
-| Editar desparasitación      | HU-26 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
-| Consultar desparasitaciones | HU-27 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
-| Anular desparasitación      | HU-28 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
+| Función                             | HU    | Administrador | Gerente | Veterinario | Técnico Veterinario | Recepcionista | Cajero | Bodeguero |
+| ----------------------------------- | ----- | :-----------: | :-----: | :---------: | :-----------------: | :-----------: | :----: | :-------: |
+| Registrar vacunación                | HU-21 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
+| Editar vacunación                   | HU-22 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
+| Consultar vacunaciones              | HU-23 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
+| Activar e inactivar vacunación      | —     |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
+| Anular vacunación                   | HU-24 |       —       |    —    |     ✅      |          —          |       —       |   —    |     —     |
+| Registrar desparasitación           | HU-25 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
+| Editar desparasitación              | HU-26 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
+| Consultar desparasitaciones         | HU-27 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
+| Activar e inactivar desparasitación | —     |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
+| Anular desparasitación              | HU-28 |       —       |    —    |     ✅      |          —          |       —       |   —    |     —     |
 
 ### 2.8 Tipos de procedimiento clínico
 
-| Función                          | HU    | Administrador | Gerente | Veterinario | Técnico Veterinario | Recepcionista | Cajero | Bodeguero |
-| -------------------------------- | ----- | :-----------: | :-----: | :---------: | :-----------------: | :-----------: | :----: | :-------: |
-| Registrar tipo de procedimiento  | HU-37 |       —       |   ✅    |     ✅      |          —          |       —       |   —    |     —     |
-| Consultar tipos de procedimiento | —     |       —       |   ✅    |     ✅      |         ✅          |       —       |   —    |     —     |
-| Inactivar tipo de procedimiento  | HU-38 |       —       |   ✅    |     ✅      |          —          |       —       |   —    |     —     |
+| Función                             | HU    | Administrador | Gerente | Veterinario | Técnico Veterinario | Recepcionista | Cajero | Bodeguero |
+| ----------------------------------- | ----- | :-----------: | :-----: | :---------: | :-----------------: | :-----------: | :----: | :-------: |
+| Registrar tipo de procedimiento     | HU-37 |       —       |   ✅    |     ✅      |          —          |       —       |   —    |     —     |
+| Actualizar tipo de procedimiento    | —     |       —       |   ✅    |     ✅      |          —          |       —       |   —    |     —     |
+| Consultar tipos de procedimiento    | —     |       —       |   ✅    |     ✅      |         ✅          |       —       |   —    |     —     |
+| Inactivar tipo de procedimiento     | HU-38 |       —       |   ✅    |     ✅      |          —          |       —       |   —    |     —     |
+| Activar tipo de procedimiento       | —     |       —       |   ✅    |     ✅      |          —          |       —       |   —    |     —     |
+| Dar de baja tipo de procedimiento   | —     |       —       |   ✅    |     ✅      |          —          |       —       |   —    |     —     |
 
 ### 2.9 Procedimientos clínicos
 
-| Función                                | HU    | Administrador | Gerente | Veterinario | Técnico Veterinario | Recepcionista | Cajero | Bodeguero |
-| -------------------------------------- | ----- | :-----------: | :-----: | :---------: | :-----------------: | :-----------: | :----: | :-------: |
-| Registrar procedimiento del catálogo   | HU-39 |       —       |   ✅    |     ✅      |          —          |       —       |   —    |     —     |
-| Consultar procedimientos del catálogo  | —     |       —       |   ✅    |     ✅      |         ✅          |       —       |   —    |     —     |
-| Dar de baja procedimiento del catálogo | HU-40 |       —       |   ✅    |     ✅      |          —          |       —       |   —    |     —     |
-| Registrar informe del procedimiento    | HU-41 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
-| Corregir informe del procedimiento     | HU-42 |       —       |    —    |     ✅      |          —          |       —       |   —    |     —     |
+| Función                                        | HU    | Administrador | Gerente | Veterinario | Técnico Veterinario | Recepcionista | Cajero | Bodeguero |
+| ---------------------------------------------- | ----- | :-----------: | :-----: | :---------: | :-----------------: | :-----------: | :----: | :-------: |
+| Registrar procedimiento del catálogo           | HU-39 |       —       |   ✅    |      —      |          —          |       —       |   —    |     —     |
+| Actualizar procedimiento del catálogo          | —     |       —       |   ✅    |      —      |          —          |       —       |   —    |     —     |
+| Activar e inactivar procedimiento del catálogo | —     |       —       |   ✅    |      —      |          —          |       —       |   —    |     —     |
+| Consultar procedimientos del catálogo          | —     |       —       |   ✅    |      —      |         ✅          |       —       |   —    |     —     |
+| Dar de baja procedimiento del catálogo         | HU-40 |       —       |   ✅    |      —      |          —          |       —       |   —    |     —     |
+| Registrar informe del procedimiento            | HU-41 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
+| Corregir informe del procedimiento             | HU-42 |       —       |    —    |     ✅      |          —          |       —       |   —    |     —     |
 
 ### 2.10 Insumos utilizados
 
 | Función                               | HU    | Administrador | Gerente | Veterinario | Técnico Veterinario | Recepcionista | Cajero | Bodeguero |
 | ------------------------------------- | ----- | :-----------: | :-----: | :---------: | :-----------------: | :-----------: | :----: | :-------: |
 | Registrar insumos utilizados          | HU-43 |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
+| Consultar insumos utilizados          | —     |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
 | Retirar insumo del listado (corregir) | HU-44 |       —       |    —    |     ✅      |          —          |       —       |   —    |     —     |
 
 ### 2.11 Archivos clínicos
@@ -135,12 +143,15 @@ Funciones que dependen del rol.
 | Visualizar imágenes DICOM          | HU-47        |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
 | Descargar archivo                  | HU-48        |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
 | Actualizar información del archivo | HU-49        |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
-| Retirar archivo                    | HU-50        |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
+| Activar e inactivar archivo        | —            |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
+| Dar de baja / retirar archivo      | HU-50        |       —       |    —    |     ✅      |         ✅          |       —       |   —    |     —     |
 
 ## Observaciones
 
 - **Cajero y Bodeguero** no tienen funciones en el Módulo 1. Solo usan las funciones generales; sus permisos están en el Módulo 3.
+- **Cliente** solo accede a las funciones generales de su cuenta propia (iniciar sesión, recuperar y cambiar contraseña) y no tiene acceso a las funciones internas del Módulo 1.
 - **Auditoría:** el Administrador solo la consulta y la exporta. Nadie puede modificar ni eliminar sus registros.
-- **Dar de baja usuario (HU-61)** se marca para el Administrador, aunque en la matriz anterior _Gestionar_ no incluía dar de baja.
-- **Técnico Veterinario** registra informes de procedimientos e insumos, pero no los corrige. Las correcciones son del Veterinario.
-- Las acciones _Ver_, _Visualizar_ y _Descargar_ archivos se tomaron como parte de _Ver_.
+- **Vacunación y desparasitación:** tanto el Veterinario como el Técnico Veterinario gestionan registros (incluyendo activar e inactivar), pero solo el Veterinario puede anularlos.
+- **Procedimientos clínicos:** el Gerente gestiona y da de baja el catálogo; el Veterinario registra y corrige informes; el Técnico Veterinario consulta el catálogo y registra informes sin corregirlos.
+- **Insumos utilizados:** el Técnico Veterinario registra y consulta insumos, pero solo el Veterinario los retira/corrige.
+- **Funciones sin HU (`—`):** se incluyeron para mantener consistencia con la notación de *Gestionar* y *Ver* de la matriz actualizada (activar/inactivar vacunación, desparasitación y archivos; actualizar, activar y dar de baja tipos de procedimiento; actualizar, activar/inactivar y consultar procedimientos del catálogo; y consultar insumos utilizados).

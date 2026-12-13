@@ -65,8 +65,8 @@ export function getJson<T>(path: string): Promise<T> {
   return requestJson<T>(path);
 }
 
-export function postJson<TResponse, TBody>(path: string, body: TBody): Promise<TResponse> {
-  return requestJson<TResponse>(path, { method: 'POST', body: JSON.stringify(body) });
+export function postJson<TResponse, TBody>(path: string, body: TBody, headers?: Record<string, string>): Promise<TResponse> {
+  return requestJson<TResponse>(path, { method: 'POST', body: JSON.stringify(body), headers });
 }
 
 export function patchJson<TResponse, TBody>(path: string, body: TBody): Promise<TResponse> {

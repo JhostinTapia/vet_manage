@@ -63,7 +63,7 @@ export const ROLES: readonly RoleDefinition[] = [
   {
     name: 'administrator',
     displayName: 'Administrador',
-    description: 'Gestiona usuarios, roles, permisos, auditoría y la configuración de la agenda.',
+    description: 'Gestiona usuarios, roles, procedimientos clínicos, permisos, auditoría y la configuración de la agenda.',
     category: 'STAFF',
     permissions: [
       'users:create', 'users:read', 'users:update', 'users:assign-roles',
@@ -84,7 +84,9 @@ export const ROLES: readonly RoleDefinition[] = [
       ...clientsAndPetsFull,
       'species:read', 'breeds:read',
       'inventory:read', 'inventory:manage-products', 'inventory:manage-categories', 'inventory:manage-brands',
+      'inventory:adjust-stock', 'inventory:read-reports', 'inventory:configure-promotions',
       'suppliers:create', 'suppliers:read', 'suppliers:update', 'suppliers:deactivate',
+      'purchase-orders:create', 'purchase-orders:read',
       ...procedureCatalog,
       ...schedulingAdmin,
     ],
@@ -95,10 +97,11 @@ export const ROLES: readonly RoleDefinition[] = [
     description: 'Atiende pacientes y gestiona su historia clínica.',
     category: 'STAFF',
     permissions: [
-      ...clientsAndPetsFull.filter((key) => key !== 'pets:inactivate' && key !== 'pets:activate'),
+      ...clientsAndPetsFull.filter((key) => key !== 'pets:deactivate' && key !== 'pets:activate'),
       ...catalogManagement('species'),
       ...catalogManagement('breeds'),
-      'inventory:read',
+      // HU-07: el Veterinario registra los productos utilizados en una consulta.
+      'inventory:read', 'inventory:register-clinical-use',
       'medical-history:create', 'medical-history:read',
       'consultations:create', 'consultations:correct', 'diagnoses:create',
       'prescriptions:manage', 'prescriptions:read', 'prescriptions:export',
@@ -109,7 +112,8 @@ export const ROLES: readonly RoleDefinition[] = [
       ...clinicalFiles,
       // Agenda: consulta su jornada y registra su disponibilidad diaria.
       'branches:read', 'work-schedules:read', 'saturday-shifts:read',
-      'daily-availability:read', 'daily-availability:manage-own', 'schedule-blocks:read',
+      'daily-availability:manage-own',
+      'resources:read-availability', 'appointments:read',
     ],
   },
   {
@@ -121,7 +125,9 @@ export const ROLES: readonly RoleDefinition[] = [
       'clients:read', 'pets:read', 'species:read', 'breeds:read',
       'medical-history:read',
       ...preventiveCare,
-      'procedure-types:read', 'procedures:read', 'procedure-reports:create',
+      'inventory:read',
+      'procedure-types:read', 'procedures:read',
+      'procedure-reports:create',
       'supplies-used:create',
       ...clinicalFiles,
     ],
@@ -147,14 +153,20 @@ export const ROLES: readonly RoleDefinition[] = [
     displayName: 'Cajero',
     description: 'Gestiona cobros. Sus permisos se definen en el módulo de ventas.',
     category: 'STAFF',
-    permissions: ['inventory:read'],
+    permissions: ['inventory:read', 'inventory:register-exit'],
   },
   {
     name: 'warehouse_keeper',
     displayName: 'Bodeguero',
     description: 'Gestiona inventario. Sus permisos se definen en el módulo de inventario.',
     category: 'STAFF',
-    permissions: ['inventory:read', 'inventory:manage-products', 'inventory:manage-categories', 'inventory:manage-brands', 'inventory:register-entry'],
+    permissions: [
+      'inventory:read', 'inventory:manage-products', 'inventory:manage-categories', 'inventory:manage-brands',
+      'inventory:register-entry', 'inventory:adjust-stock', 'inventory:register-write-off',
+      'inventory:register-sale-return',
+      // HU-28: el Bodeguero consulta las órdenes y registra sus recepciones.
+      'purchase-orders:read', 'purchase-orders:receive',
+    ],
   },
   {
     name: 'client',

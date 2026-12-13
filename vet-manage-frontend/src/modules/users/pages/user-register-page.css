@@ -57,3 +57,10 @@
   .register-form__actions { justify-content: stretch; }
   .register-form__actions > * { flex: 1; }
 }
+
+/* Teléfono con código de país editable (por defecto +593). */
+.user-phone-field > label { color: inherit; }
+.user-phone-field > label b { color: #c95e65; }
+.user-phone-field__row { display: flex; gap: 8px; }
+.field .user-phone-field__code { flex: 0 0 72px; width: 72px; text-align: center; }
+.user-phone-field__row .input-icon { flex: 1; min-width: 0; }

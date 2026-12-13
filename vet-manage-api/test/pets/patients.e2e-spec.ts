@@ -68,6 +68,7 @@ describe('PatientsController (e2e)', () => {
   };
   const clientsRepo = { findById: vi.fn(async (id: string) => clientsDb.find((c) => c.id === id) ?? null) };
   // Simula la secuencia pet_code_seq de la base de datos.
+  let futureAppointments = 0;
   const petRepo = {
     create: vi.fn(async (data: Record<string, unknown>) => {
       const created = {
@@ -81,6 +82,17 @@ describe('PatientsController (e2e)', () => {
       };
       patients.push(created);
       return created;
+    }),
+    findForStatusChange: vi.fn(async (id: string) => {
+      const patient = patients.find((p) => p.id === id);
+      if (!patient) return null;
+      return { id: patient.id, code: patient.code, name: patient.name, status: patient.status };
+    }),
+    countFuturePendingAppointments: vi.fn(async () => futureAppointments),
+    updateStatus: vi.fn(async (id: string, status: string) => {
+      const patient = patients.find((p) => p.id === id);
+      if (patient) patient.status = status;
+      return { id, status };
     }),
     // Filtrado en memoria para ejercitar DTO, guard y envelope sin base de datos.
     searchPatients: vi.fn(async (query: { search?: string; page: number; pageSize: number }) => {
@@ -163,6 +175,7 @@ describe('PatientsController (e2e)', () => {
 
   beforeEach(() => {
     patients = [];
+    futureAppointments = 0;
     permissions = permissionsOf('receptionist');
   });
 
@@ -261,14 +274,18 @@ describe('PatientsController (e2e)', () => {
     it('rechaza un cliente dado de baja (409)', async () => {
       const res = await post(validPatient({ clientId: DEACTIVATED_CLIENT })).expect(409);
 
-      expect(res.body.message).toBe('El cliente seleccionado no está disponible');
+      expect(res.body.message).toBe('El cliente está desactivado');
       expect(patients).toHaveLength(0);
     });
 
-    it.each(['2024-05-10', '31-02-2024', '01-01-2999'])('rechaza la fecha %s (400)', async (birthDate) => {
+    it.each([
+      ['2024-05-10', 'Fecha de nacimiento inválida'],
+      ['31-02-2024', 'Fecha de nacimiento inválida'],
+      ['01-01-2999', 'La fecha de nacimiento no puede ser posterior a la fecha actual'],
+    ])('rechaza la fecha %s (400) con un mensaje según el error', async (birthDate, message) => {
       const res = await post(validPatient({ birthDate })).expect(400);
 
-      expect(res.body.message).toBe('Fecha de nacimiento inválida');
+      expect(res.body.message).toBe(message);
     });
 
     it.each([{ weightKg: 0 }, { heightCm: -1 }, { weightKg: 'abc' }])('rechaza %j (400)', async (override) => {
@@ -495,6 +512,55 @@ describe('PatientsController (e2e)', () => {
     it('permite consultar al Técnico Veterinario (200)', async () => {
       permissions = permissionsOf('veterinary_technician');
       await get().expect(200);
+    });
+  });
+
+  describe('PATCH /pets/:patientId/inactivate', () => {
+    const patch = (id: string) =>
+      request(app.getHttpServer()).patch(`/pets/${id}/inactivate`).set('Authorization', 'Bearer t');
+
+    it('inactiva un paciente activo (200)', async () => {
+      permissions = new Set(['pets:inactivate']);
+      patients.push({ id: '11111111-1111-4111-8111-111111111111', code: 'PAC-000001', name: 'Firulais', status: 'ACTIVE' });
+
+      const res = await patch('11111111-1111-4111-8111-111111111111').expect(200);
+      expect(res.body.message).toBe('Paciente inactivado exitosamente');
+      expect(res.body.data).toEqual({ id: '11111111-1111-4111-8111-111111111111', status: 'INACTIVE' });
+    });
+
+    it('rechaza UUID inválido (400)', async () => {
+      permissions = new Set(['pets:inactivate']);
+      await patch('not-a-uuid').expect(400);
+    });
+
+    it('requiere sesión (401)', async () => {
+      await request(app.getHttpServer()).patch('/pets/11111111-1111-4111-8111-111111111111/inactivate').expect(401);
+    });
+
+    it('requiere pets:inactivate (403)', async () => {
+      permissions = new Set(['pets:read']);
+      await patch('11111111-1111-4111-8111-111111111111').expect(403);
+    });
+
+    it('responde 404 si no existe', async () => {
+      permissions = new Set(['pets:inactivate']);
+      const res = await patch('11111111-1111-4111-8111-111111111111').expect(404);
+      expect(res.body.message).toBe('Paciente no encontrado');
+    });
+
+    it('responde 409 si ya está inactivo', async () => {
+      permissions = new Set(['pets:inactivate']);
+      patients.push({ id: '11111111-1111-4111-8111-111111111111', code: 'PAC-000001', name: 'Firulais', status: 'INACTIVE' });
+      const res = await patch('11111111-1111-4111-8111-111111111111').expect(409);
+      expect(res.body.message).toBe('El paciente ya está inactivo');
+    });
+
+    it('responde 409 si tiene citas futuras pendientes', async () => {
+      permissions = new Set(['pets:inactivate']);
+      futureAppointments = 1;
+      patients.push({ id: '11111111-1111-4111-8111-111111111111', code: 'PAC-000001', name: 'Firulais', status: 'ACTIVE' });
+      const res = await patch('11111111-1111-4111-8111-111111111111').expect(409);
+      expect(res.body.message).toContain('citas futuras');
     });
   });
 });

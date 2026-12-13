@@ -9,6 +9,11 @@ import './role-permissions-page.css';
 const UNSAVED_CHANGES_MESSAGE = 'Tiene cambios sin guardar. ¿Desea salir?';
 const ADMINISTRATOR_PERMISSION_MESSAGE = 'No se puede retirar este permiso al rol Administrador';
 
+const PERMISSION_DISPLAY_NAMES: Record<string, string> = {
+  'clients:create': 'Registrar cliente',
+  'medical-history:read': 'Consultar historia clínica',
+};
+
 const MODULE_LABELS: Record<string, string> = {
   audit: 'Auditoría',
   branches: 'Sucursales',
@@ -221,6 +226,7 @@ export function RolePermissionsPage() {
                 const checked = selectedPermissionKeys.includes(permission.key);
                 const protectedForAdministrator =
                   selectedRole.name === 'administrator' && protectedKeys.has(permission.key);
+                const displayName = PERMISSION_DISPLAY_NAMES[permission.key] ?? permission.displayName;
                 return (
                   <li key={permission.key}>
                     <label className="role-permission-option">
@@ -229,10 +235,10 @@ export function RolePermissionsPage() {
                         checked={checked}
                         disabled={saving}
                         onChange={() => togglePermission(permission.key)}
-                        aria-label={permission.displayName}
+                        aria-label={displayName}
                       />
                       <span>
-                        <strong>{permission.displayName}</strong>
+                        <strong>{displayName}</strong>
                         <small>
                           {permission.key}
                           {protectedForAdministrator ? ' · Protegido para el Administrador' : ''}

@@ -143,6 +143,7 @@ describe('BreedsPage', () => {
       '¿Confirmas que deseas inactivar la raza "Labrador"?',
       'Sí, inactivar',
       'danger',
+      'Cancelar',
     );
     await waitFor(() => expect(breedApi.inactivateBreed).toHaveBeenCalledWith('br-1'));
     expect(await screen.findByText('Inactiva')).toBeInTheDocument();
@@ -175,6 +176,17 @@ describe('BreedsPage', () => {
     await waitFor(() => expect(breedApi.activateBreed).toHaveBeenCalledWith('br-1'));
     expect(await screen.findByText('Activa')).toBeInTheDocument();
     expect(showToast).toHaveBeenCalledWith('Raza activada correctamente', 'success');
+  });
+
+  it('muestra el conflicto de la API y conserva el estado visible si la raza ya cambió', async () => {
+    vi.mocked(breedApi.inactivateBreed).mockRejectedValue(new Error('La raza ya está inactiva'));
+    renderPage();
+    await screen.findByText('Labrador');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Inactivar Labrador' }));
+
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('La raza ya está inactiva', 'error'));
+    expect(screen.getByText('Activa')).toBeInTheDocument();
   });
 
   it('actualiza una raza exitosamente y muestra toast de confirmación', async () => {
@@ -369,7 +381,18 @@ describe('BreedsPage – consultar raza (HU-20)', () => {
 
     await userEvent.type(screen.getByLabelText('Buscar raza por nombre'), 'xyz');
 
-    expect(await screen.findByText('No se encontraron razas con el criterio ingresado')).toBeInTheDocument();
+    expect(await screen.findByText('No se encontraron razas')).toBeInTheDocument();
+  });
+
+  it('muestra el mensaje cuando la búsqueda contiene solo espacios', async () => {
+    renderPage();
+    await screen.findByText('Labrador');
+    const callsBeforeSearch = vi.mocked(breedApi.listBreeds).mock.calls.length;
+
+    await userEvent.type(screen.getByLabelText('Buscar raza por nombre'), '   ');
+
+    expect(await screen.findByText('No se encontraron razas')).toBeInTheDocument();
+    expect(breedApi.listBreeds).toHaveBeenCalledTimes(callsBeforeSearch);
   });
 
   it('muestra el error de la API y conserva la búsqueda escrita', async () => {

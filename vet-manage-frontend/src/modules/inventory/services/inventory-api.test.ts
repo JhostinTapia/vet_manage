@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getJson, patchJson } from '../../../infrastructure/api/http-client';
-import type { InventoryCategory } from '../types';
+import { getJson, patchJson, postJson } from '../../../infrastructure/api/http-client';
+import type { InventoryCategory, ProductDetail } from '../types';
 import { inventoryApi } from './inventory-api';
 
 vi.mock('../../../infrastructure/api/http-client', () => ({
@@ -13,6 +13,93 @@ const categories: InventoryCategory[] = [
   { id: 'category-1', name: 'Accesorios', vatRate: '12.5' },
   { id: 'category-2', name: 'Alimentos', vatRate: null },
 ];
+
+describe('inventoryApi HU-18a', () => {
+  it('consulta las líneas de la venta y envía la clave de confirmación al registrar', () => {
+    inventoryApi.getReturnableItems('venta/1');
+    expect(getJson).toHaveBeenCalledWith('/inventory/sales/venta%2F1/returnable-items');
+    const draft = { saleId: 'venta-1', saleDetailId: 'linea-1', quantity: 2, reason: 'Sin usar', condition: 'Apto para venta' as const };
+    inventoryApi.registerSaleReturn(draft, 'clave-1');
+    expect(postJson).toHaveBeenCalledWith('/inventory/sale-returns', draft, { 'Idempotency-Key': 'clave-1' });
+  });
+});
+
+describe('inventoryApi HU-19a', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('envía el contrato de baja al endpoint existente sin elegir el usuario', () => {
+    const draft = { batchId: 'batch-1', quantity: 3, reason: 'Daño' as const, observation: 'Envase roto' };
+    inventoryApi.registerBatchWriteOff(draft);
+    expect(postJson).toHaveBeenCalledWith('/inventory/write-offs', draft);
+  });
+
+  it('consulta la página y el lote del historial con parámetros codificados', () => {
+    inventoryApi.listMovements(2, 'batch-1');
+    expect(getJson).toHaveBeenCalledWith('/inventory/movements?page=2&pageSize=20&batchId=batch-1');
+  });
+});
+
+describe('inventoryApi.getProduct (HU-20)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('requests the existing detail endpoint and returns the unwrapped product inventory contract', async () => {
+    const detail: ProductDetail = {
+      id: 'product-1',
+      code: 'PR-001',
+      name: 'Alimento para perro',
+      description: null,
+      unitPrice: '25.50',
+      stock: 15,
+      minimumStock: 10,
+      category: { id: 'category-1', name: 'Alimentos' },
+      brand: { id: 'brand-1', name: 'Dog Chow' },
+      createdAt: '2026-11-19T00:00:00.000Z',
+      batches: [
+        {
+          id: 'batch-1', code: 'L-001', expirationDate: '2027-01-01',
+          availableQuantity: 10, expirationStatus: 'NOT_EXPIRED',
+        },
+        {
+          id: 'batch-2', code: 'L-002', expirationDate: '2026-11-18',
+          availableQuantity: 5, expirationStatus: 'EXPIRED',
+        },
+      ],
+    };
+    vi.mocked(getJson).mockResolvedValue(detail as never);
+
+    await expect(inventoryApi.getProduct('product-1')).resolves.toEqual(detail);
+    expect(getJson).toHaveBeenCalledWith('/inventory/products/product-1');
+  });
+});
+
+describe('inventoryApi batch stock adjustment (HU-11)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('loads movement history for the selected lot', async () => {
+    const movements = [{
+      id: 'movement-1', batchId: 'batch-1', type: 'AJUSTE' as const, quantity: -2,
+      stockBefore: 20, stockAfter: 18, reason: 'Conteo físico', occurredAt: '2026-11-26T12:00:00.000Z',
+      userId: 'user-1', userName: 'Ana Pérez',
+    }];
+    vi.mocked(getJson).mockResolvedValue(movements as never);
+
+    await expect(inventoryApi.listBatchMovements('batch-1')).resolves.toEqual(movements);
+    expect(getJson).toHaveBeenCalledWith('/inventory/batches/batch-1/movements');
+  });
+
+  it('posts the new lot balance and required reason to the adjustment endpoint', async () => {
+    const result = {
+      id: 'movement-1', batchId: 'batch-1', type: 'AJUSTE' as const, quantity: -2,
+      stockBefore: 20, stockAfter: 18, reason: 'Conteo físico', occurredAt: '2026-11-26T12:00:00.000Z',
+      userId: 'user-1', productStock: 28,
+    };
+    vi.mocked(postJson).mockResolvedValue(result as never);
+    const draft = { newQuantity: 18, reason: 'Conteo físico' };
+
+    await expect(inventoryApi.adjustBatchStock('batch-1', draft)).resolves.toEqual(result);
+    expect(postJson).toHaveBeenCalledWith('/inventory/batches/batch-1/adjustments', draft);
+  });
+});
 
 describe('inventoryApi VAT contract', () => {
   beforeEach(() => {
@@ -35,6 +122,28 @@ describe('inventoryApi VAT contract', () => {
   });
 });
 
+describe('inventoryApi.updateProductMinimumStock (HU-03)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('envía el nuevo stock mínimo al endpoint dedicado del producto', async () => {
+    vi.mocked(patchJson).mockResolvedValue({ id: 'product-1', minimumStock: 10 } as never);
+
+    await expect(inventoryApi.updateProductMinimumStock('product-1', 10)).resolves.toEqual({
+      id: 'product-1',
+      minimumStock: 10,
+    });
+    expect(patchJson).toHaveBeenCalledWith('/inventory/products/product-1/minimum-stock', { minimumStock: 10 });
+  });
+
+  it('permite guardar 0 como umbral configurado', async () => {
+    vi.mocked(patchJson).mockResolvedValue({ id: 'product-1', minimumStock: 0 } as never);
+
+    await inventoryApi.updateProductMinimumStock('product-1', 0);
+
+    expect(patchJson).toHaveBeenCalledWith('/inventory/products/product-1/minimum-stock', { minimumStock: 0 });
+  });
+});
+
 describe('inventoryApi.listProducts', () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -52,5 +161,33 @@ describe('inventoryApi.listProducts', () => {
     inventoryApi.listProducts(' ', { categoryId: '', brandId: '' });
 
     expect(getJson).toHaveBeenCalledWith('/inventory/products');
+  });
+});
+
+describe('inventoryApi promotions (HU-13)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('envía únicamente los campos permitidos por CreatePromotionDto', async () => {
+    const promotion = {
+      id: 'promotion-1', batchId: 'batch-1', percentage: '10', startDate: '2026-11-01',
+      endDate: '2026-11-20', promotionalPrice: '18.00',
+    };
+    vi.mocked(postJson).mockResolvedValue(promotion as never);
+    const draft = { batchId: 'batch-1', percentage: '10', startDate: '2026-11-01', endDate: '2026-11-20' };
+
+    await expect(inventoryApi.createPromotion(draft)).resolves.toEqual(promotion);
+    expect(postJson).toHaveBeenCalledWith('/inventory/promotions', draft);
+    expect(draft).not.toHaveProperty('promotionalPrice');
+  });
+
+  it('consulta promociones por lote en la ruta autenticada existente', async () => {
+    const promotions = [{
+      id: 'promotion-1', batchId: 'batch-1', percentage: '10', startDate: '2026-11-01',
+      endDate: '2026-11-20', promotionalPrice: '18.00',
+    }];
+    vi.mocked(getJson).mockResolvedValue(promotions as never);
+
+    await expect(inventoryApi.listBatchPromotions('batch-1')).resolves.toEqual(promotions);
+    expect(getJson).toHaveBeenCalledWith('/inventory/batches/batch-1/promotions');
   });
 });

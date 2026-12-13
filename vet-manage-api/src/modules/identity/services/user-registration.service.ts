@@ -12,6 +12,7 @@ import { AuditService } from '../../audit/services/audit.service.js';
 import type { RegisterUserDto } from '../dtos/register-user.dto.js';
 import { PasswordHasher } from './password-hasher.service.js';
 import { generateTemporaryPassword } from './temporary-password.js';
+import { normalizeUserPhone } from './user-contact-rules.js';
 
 export const USER_MESSAGES = {
   registered: 'Usuario registrado correctamente',
@@ -26,7 +27,6 @@ export const USER_MESSAGES = {
   emailTaken: 'El correo ya se encuentra registrado',
 } as const;
 
-const PHONE_PATTERN = /^\+?\d{7,15}$/;
 const NAME_MAX = 100;
 const EMAIL_MAX = 255;
 
@@ -255,7 +255,7 @@ function validate(input: RegisterUserDto): ValidInput {
   const firstName = input.firstName?.trim() ?? '';
   const lastName = input.lastName?.trim() ?? '';
   const email = input.email?.trim().toLowerCase() ?? '';
-  const phone = input.phone?.trim() || null;
+  const phone = normalizeUserPhone(input.phone);
   const roleNames = [...new Set((input.roles ?? []).map((name) => name.trim()).filter(Boolean))];
 
   const missing = [
@@ -263,6 +263,7 @@ function validate(input: RegisterUserDto): ValidInput {
     !firstName && 'firstName',
     !lastName && 'lastName',
     !email && 'email',
+    phone === null && 'phone',
     roleNames.length === 0 && 'roles',
   ].filter((field): field is string => Boolean(field));
   if (missing.length > 0) throw new ApiException(USER_MESSAGES.missing, 400, missing, 'USER_MISSING_FIELDS');
@@ -273,7 +274,7 @@ function validate(input: RegisterUserDto): ValidInput {
   if (email.length > EMAIL_MAX || !isEmail(email)) {
     throw new ApiException(USER_MESSAGES.invalidEmail, 400, ['email'], 'USER_INVALID_EMAIL');
   }
-  if (phone && !PHONE_PATTERN.test(phone)) {
+  if (phone === undefined) {
     throw new ApiException(USER_MESSAGES.invalidPhone, 400, ['phone'], 'USER_INVALID_PHONE');
   }
   if (firstName.length > NAME_MAX || lastName.length > NAME_MAX) {

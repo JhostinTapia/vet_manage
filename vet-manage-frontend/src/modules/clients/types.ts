@@ -2,33 +2,40 @@ export const CLIENT_ROLE = 'client';
 
 export type AssignableRole = { name: string; displayName: string; description: string | null };
 
+export type IdentificationType = 'CEDULA' | 'RUC';
+
 export type RegisterClientInput = {
+  identificationType: IdentificationType;
   identification: string;
   firstName: string;
   lastName: string;
   email: string;
+  phoneCountryCode: string;
   phone: string;
-  address?: string;
+  address: string;
   roles: string[];
 };
 
 export type ClientStatus = 'ACTIVE' | 'INACTIVE' | 'DEACTIVATED';
 
-// Datos editables del cliente (HU-02); la cédula no se envía porque no se puede cambiar.
+// Datos editables del cliente (HU-02); el tipo y el número de identificación no se envían porque no se pueden cambiar.
 export type UpdateClientInput = {
   firstName: string;
   lastName: string;
   email: string;
+  phoneCountryCode: string;
   phone: string;
   address: string;
 };
 
 export type UpdatedClient = {
   id: string;
+  identificationType: IdentificationType;
   identification: string;
   firstName: string;
   lastName: string;
   email: string;
+  phoneCountryCode: string | null;
   phone: string | null;
   address: string | null;
   status: ClientStatus;
@@ -55,10 +62,12 @@ export type DeactivatedClient = {
 export type ClientListItem = {
   id: string;
   personId: string;
+  identificationType: IdentificationType;
   identification: string;
   firstName: string;
   lastName: string;
   email: string;
+  phoneCountryCode: string | null;
   phone: string | null;
   address: string | null;
   status: ClientStatus;
@@ -97,10 +106,12 @@ export type ClientPage = {
 export type RegisteredClient = {
   id: string;
   personId: string;
+  identificationType: IdentificationType;
   identification: string;
   firstName: string;
   lastName: string;
   email: string;
+  phoneCountryCode: string | null;
   phone: string | null;
   address: string | null;
   status: string;

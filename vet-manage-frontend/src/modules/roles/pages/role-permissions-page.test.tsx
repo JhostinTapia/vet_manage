@@ -134,7 +134,7 @@ describe('RolePermissionsPage', () => {
     await screen.findByRole('heading', { name: 'Gestionar permisos por rol' });
 
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Seleccionar rol' }), receptionist.id);
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Registrar clientes' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Registrar cliente' }));
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
     await waitFor(() => {
@@ -149,7 +149,7 @@ describe('RolePermissionsPage', () => {
     await screen.findByRole('heading', { name: 'Gestionar permisos por rol' });
 
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Seleccionar rol' }), cashier.id);
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Ver historial clínico' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Consultar historia clínica' }));
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
     await waitFor(() => expect(rolesApi.updatePermissions).toHaveBeenCalledWith(cashier.id, []));
@@ -178,7 +178,7 @@ describe('RolePermissionsPage', () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Gestionar permisos por rol' });
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Seleccionar rol' }), receptionist.id);
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Registrar clientes' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Registrar cliente' }));
     await userEvent.click(screen.getByRole('link', { name: 'Salir de pantalla' }));
 
     const dialog = screen.getByRole('alertdialog');
@@ -197,7 +197,7 @@ describe('RolePermissionsPage', () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Gestionar permisos por rol' });
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Seleccionar rol' }), receptionist.id);
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Registrar clientes' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Registrar cliente' }));
     await userEvent.click(screen.getByRole('link', { name: '← Salir' }));
 
     const dialog = screen.getByRole('alertdialog');

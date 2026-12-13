@@ -12,21 +12,70 @@ const REGISTERED = 'Usuario registrado correctamente';
 export const INVALID_FORMAT = 'Formato no válido';
 export const UPDATED = 'Datos actualizados correctamente';
 export const NOTICE_FAILED = 'No se pudo enviar el aviso al correo anterior';
+const NAME_MIN = 2;
 const NAME_MAX = 100;
-// Límites de los campos del formulario: los mismos que acepta la API.
-export const USER_FIELD_LIMITS = { name: NAME_MAX, email: 255, phone: 16 } as const;
+// Límites de los campos del formulario. El teléfono admite separadores mientras se escribe; la API lo guarda sin ellos.
+export const USER_FIELD_LIMITS = { name: NAME_MAX, email: 255, phone: 20 } as const;
+export const PHONE_PLACEHOLDER = '0991234567';
+// Código de país del teléfono: se puede cambiar a mano; por defecto, Ecuador.
+export const DEFAULT_PHONE_CODE = '+593';
+const PHONE_CODE_PATTERN = /^\+[1-9]\d{0,3}$/;
+// Códigos que se reconocen al separar un teléfono guardado; los demás se muestran completos en el número.
+const KNOWN_PHONE_CODES = ['+593', '+591', '+595', '+598', '+1', '+7', '+33', '+34', '+39', '+44', '+49', '+51', '+52', '+53', '+54', '+55', '+56', '+57', '+58']
+  .sort((a, b) => b.length - a.length);
 
-// Deja solo dígitos y un "+" inicial opcional en el teléfono, hasta 16 caracteres (+ y 15 dígitos).
+// Deja en el código de país un "+" y hasta 4 dígitos.
+export function sanitizePhoneCode(value: string): string {
+  return `+${value.replace(/\D/g, '')}`.slice(0, 5);
+}
+
+// Une el código de país y el número en el teléfono que se envía a la API. Con el código de Ecuador, un número que
+// empieza por 0 se envía como nacional; con cualquier otro, en formato internacional y sin el 0 inicial.
+// Un número escrito ya con "+" se envía tal cual.
+export function composePhone(code: string, number: string): string {
+  const value = number.trim();
+  if (!value || value.startsWith('+')) return value;
+  if (code === DEFAULT_PHONE_CODE && value.startsWith('0')) return value;
+  return `${code} ${value.replace(/^0/, '')}`;
+}
+
+// Separa un teléfono guardado en código de país y número para llenar el formulario.
+export function splitPhone(phone: string | null | undefined): { phoneCode: string; phone: string } {
+  const value = phone?.trim() ?? '';
+  if (!value.startsWith('+')) return { phoneCode: DEFAULT_PHONE_CODE, phone: value };
+  const code = KNOWN_PHONE_CODES.find((candidate) => value.startsWith(candidate));
+  return code ? { phoneCode: code, phone: value.slice(code.length) } : { phoneCode: DEFAULT_PHONE_CODE, phone: value };
+}
+
+function isValidPhoneInput(code: string, number: string): boolean {
+  if (!number.trim()) return true;
+  if (!number.trim().startsWith('+') && !PHONE_CODE_PATTERN.test(code)) return false;
+  return isValidPhone(composePhone(code, number));
+}
+
+// Deja en el teléfono solo dígitos, un "+" inicial y separadores (espacio, guion, paréntesis, punto), hasta 20 caracteres.
 export function sanitizePhone(value: string): string {
   const plus = value.trimStart().startsWith('+') ? '+' : '';
-  return `${plus}${value.replace(/\D/g, '')}`.slice(0, USER_FIELD_LIMITS.phone);
+  const rest = value.replace(/[^\d\s\-().]/g, '').replace(/^\s+/, '');
+  return `${plus}${rest}`.slice(0, USER_FIELD_LIMITS.phone);
+}
+
+// Misma regla que la API (HU-51 y HU-53): nacional de 10 dígitos que empieza por 0, o internacional con "+",
+// código de país y número (8 a 15 dígitos).
+const NATIONAL_PHONE = /^0\d{9}$/;
+const INTERNATIONAL_PHONE = /^\+[1-9]\d{7,14}$/;
+
+export function isValidPhone(value: string): boolean {
+  const number = value.trim().replace(/[\s\-().]/g, '');
+  return NATIONAL_PHONE.test(number) || INTERNATIONAL_PHONE.test(number);
 }
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_PATTERN = /^\+?\d{7,15}$/;
 
 export type FieldName = 'identification' | 'firstName' | 'lastName' | 'email' | 'phone' | 'roles';
 export type FieldErrors = Partial<Record<FieldName, string>>;
-export type Form = { identification: string; firstName: string; lastName: string; email: string; phone: string; roles: string[] };
+export type Form = {
+  identification: string; firstName: string; lastName: string; email: string; phoneCode: string; phone: string; roles: string[];
+};
 
 // Errores por campo antes de llamar a la API; vacío significa que el formulario puede enviarse.
 export function validateRegistration(form: Form): { errors: FieldErrors; missing: boolean } {
@@ -37,6 +86,7 @@ export function validateRegistration(form: Form): { errors: FieldErrors; missing
     ['firstName', form.firstName.trim()],
     ['lastName', form.lastName.trim()],
     ['email', form.email.trim()],
+    ['phone', form.phone.trim()],
     ['roles', form.roles.length > 0 ? 'x' : ''],
   ];
   for (const [field, value] of required) {
@@ -47,27 +97,29 @@ export function validateRegistration(form: Form): { errors: FieldErrors; missing
   }
   if (!errors.identification && !isValidIdentification(form.identification.trim())) errors.identification = INVALID_IDENTIFICATION;
   if (!errors.email && !EMAIL_PATTERN.test(form.email.trim())) errors.email = INVALID_EMAIL;
-  if (form.phone.trim() && !PHONE_PATTERN.test(form.phone.trim())) errors.phone = INVALID_PHONE;
+  if (!errors.phone && !isValidPhoneInput(form.phoneCode, form.phone)) errors.phone = INVALID_PHONE;
   return { errors, missing };
 }
 
-export type EditForm = { firstName: string; lastName: string; email: string; phone: string };
+export type EditForm = { firstName: string; lastName: string; email: string; phoneCode: string; phone: string };
 
-// Formulario de edición (HU-53): nombre, apellido y correo obligatorios; teléfono opcional con el formato del registro.
+// Formulario de edición (HU-53): nombre, apellido, correo y teléfono obligatorios (nombre y apellido de 2 a 100
+// caracteres; teléfono con el formato del registro).
 export function validateUserUpdate(form: EditForm): { errors: FieldErrors; missing: boolean } {
   const errors: FieldErrors = {};
   let missing = false;
-  for (const field of ['firstName', 'lastName', 'email'] as const) {
+  for (const field of ['firstName', 'lastName', 'email', 'phone'] as const) {
     if (!form[field].trim()) {
       errors[field] = MISSING_FIELDS;
       missing = true;
     }
   }
   for (const field of ['firstName', 'lastName'] as const) {
-    if (!errors[field] && form[field].trim().length > NAME_MAX) errors[field] = INVALID_FORMAT;
+    const length = form[field].trim().length;
+    if (!errors[field] && (length < NAME_MIN || length > NAME_MAX)) errors[field] = INVALID_FORMAT;
   }
   if (!errors.email && !EMAIL_PATTERN.test(form.email.trim())) errors.email = INVALID_FORMAT;
-  if (form.phone.trim() && !PHONE_PATTERN.test(form.phone.trim())) errors.phone = INVALID_FORMAT;
+  if (!errors.phone && !isValidPhoneInput(form.phoneCode, form.phone)) errors.phone = INVALID_FORMAT;
   return { errors, missing };
 }
 
@@ -76,12 +128,12 @@ export function buildUserUpdateInput(form: EditForm): UpdateUserInput {
     firstName: form.firstName.trim(),
     lastName: form.lastName.trim(),
     email: form.email.trim(),
-    phone: form.phone.trim(),
+    phone: composePhone(form.phoneCode, form.phone),
   };
 }
 
 export function toEditForm(user: Pick<UserDetail, 'firstName' | 'lastName' | 'email' | 'phone'>): EditForm {
-  return { firstName: user.firstName, lastName: user.lastName, email: user.email, phone: user.phone ?? '' };
+  return { firstName: user.firstName, lastName: user.lastName, email: user.email, ...splitPhone(user.phone) };
 }
 
 // Traduce el rechazo de la API a un aviso y a los campos que se resaltan.

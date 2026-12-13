@@ -43,7 +43,7 @@ describe('ListClientsQueryDto', () => {
 
   it('rechaza una búsqueda de un solo carácter con el mensaje de HU-06', () => {
     expect(messages({ search: 'm' })).toContain(
-      'Ingrese al menos 2 caracteres para buscar por nombre o los 10 dígitos de la cédula',
+      'Ingrese al menos 2 caracteres para buscar por nombre, o el número de cédula (10 dígitos) o de RUC (13 dígitos)',
     );
   });
 

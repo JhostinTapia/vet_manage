@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getJson } from '../../../infrastructure/api/http-client';
+import { getJson, patchJson } from '../../../infrastructure/api/http-client';
 import { patientApi } from './patient.service';
 
 vi.mock('../../../infrastructure/api/http-client', () => ({
   getJson: vi.fn(),
+  patchJson: vi.fn(),
   postJson: vi.fn(),
 }));
 
@@ -87,5 +88,30 @@ describe('patientApi.searchPatients', () => {
     vi.mocked(getJson).mockResolvedValue(page);
 
     await expect(patientApi.searchPatients({})).resolves.toEqual(page);
+  });
+});
+
+describe('patientApi.updatePatient (HU-08)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('envía con PATCH solo los campos modificados', async () => {
+    await patientApi.updatePatient('pt-1', { weightKg: 13, color: null });
+
+    expect(patchJson).toHaveBeenCalledWith('/pets/pt-1', { weightKg: 13, color: null });
+  });
+});
+
+describe('patientApi.inactivatePatient', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('llama PATCH /pets/:id/inactivate', async () => {
+    vi.mocked(patchJson).mockResolvedValue({ id: 'p1', status: 'INACTIVE' });
+
+    await expect(patientApi.inactivatePatient('p1')).resolves.toEqual({ id: 'p1', status: 'INACTIVE' });
+    expect(patchJson).toHaveBeenCalledWith('/pets/p1/inactivate', {});
   });
 });

@@ -10,4 +10,6 @@ export const APPOINTMENT_MESSAGES = {
   branchInactive: 'La sucursal no está activa',
   roomUnavailable: 'Consultorio no disponible',
   notOnSlot: 'La hora debe ser en punto o media hora',
+  // Un procedimiento inactivo del catálogo deja de ofrecerse en la agenda.
+  inactiveProcedure: 'El servicio no está disponible porque el procedimiento está inactivo',
 } as const;

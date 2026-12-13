@@ -14,9 +14,9 @@ The system SHALL allow an authenticated user with the `clients:activate` permiss
 - **AND** returns HTTP `200` with `{ id, status: "ACTIVE" }` and message `"Cliente activado correctamente"`
 - **AND** preserves all personal information, pets, and clinical records linked to the client
 
-#### Scenario: Idempotent activation of an already active client
+#### Scenario: Reject activation of an already active client
 - **WHEN** an authorized user sends `PATCH /api/v1/clients/:clientId/activate` for a client that is already `ACTIVE`
-- **THEN** the system returns HTTP `200` with `{ id, status: "ACTIVE" }` and message `"Cliente activado correctamente"`
+- **THEN** the system returns HTTP `409` with message `"El cliente ya está activo"` and code `CLIENT_ALREADY_ACTIVE`
 - **AND** does not write the client nor create an audit log
 
 ### Requirement: Reject invalid client activation targets

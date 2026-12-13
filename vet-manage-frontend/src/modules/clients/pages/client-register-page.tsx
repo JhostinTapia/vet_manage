@@ -2,17 +2,19 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  CheckIcon, HomeIcon, IdCardIcon, InfoIcon, MailIcon, PawIcon, PhoneIcon, ShieldIcon, UserIcon,
+  CheckIcon, HomeIcon, IdCardIcon, InfoIcon, MailIcon, PawIcon, ShieldIcon, UserIcon,
 } from '../../../common/components/icons';
 import { ClientField as Field } from '../components/client-field';
+import { ClientPhoneField } from '../components/client-phone-field';
 import { useToast } from '../../../common/components/toast-context';
 import {
-  buildClientInput, describeApiError, MISSING_FIELDS, registrationOutcome, sanitizePhone, validateRegistration,
+  buildClientInput, DEFAULT_PHONE_CODE, describeApiError, IDENTIFICATION_LABELS, IDENTIFICATION_LENGTH, registrationOutcome,
+  validateRegistration,
 } from '../form-rules';
 import type { FieldErrors, Form } from '../form-rules';
 import { clientsApi } from '../services/clients-api';
 import { CLIENT_ROLE } from '../types';
-import type { AssignableRole } from '../types';
+import type { AssignableRole, IdentificationType } from '../types';
 import './client-register-page.css';
 
 const FALLBACK_ROLE: AssignableRole = {
@@ -21,7 +23,10 @@ const FALLBACK_ROLE: AssignableRole = {
   description: 'Dueño del paciente; se asigna automáticamente al registrar.',
 };
 
-const emptyForm: Form = { identification: '', firstName: '', lastName: '', email: '', phone: '', address: '' };
+const emptyForm: Form = {
+  identificationType: 'CEDULA', identification: '', firstName: '', lastName: '', email: '',
+  phoneCountryCode: DEFAULT_PHONE_CODE, phone: '', address: '',
+};
 
 export function ClientRegisterPage() {
   const [form, setForm] = useState<Form>(emptyForm);
@@ -49,14 +54,20 @@ export function ClientRegisterPage() {
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
+  // Al cambiar entre cédula y RUC se limpia el número, porque cambia su longitud y su validación.
+  function changeIdentificationType(value: IdentificationType) {
+    setForm((current) => ({ ...current, identificationType: value, identification: '' }));
+    setErrors((current) => ({ ...current, identificationType: undefined, identification: undefined }));
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (saving) return;
 
-    const { errors: found, missing } = validateRegistration(form);
-    if (Object.keys(found).length > 0) {
-      setErrors(found);
-      showToast(missing ? MISSING_FIELDS : 'Revise los datos ingresados.', 'error');
+    const validation = validateRegistration(form);
+    if (validation.message) {
+      setErrors(validation.errors);
+      showToast(validation.message, 'error');
       return;
     }
 
@@ -91,17 +102,21 @@ export function ClientRegisterPage() {
           <div className="register-card">
             <header className="register-card__header">
               <span className="register-card__icon"><UserIcon size={18} /></span>
-              <div><h3>Datos del cliente</h3><p>La cédula identifica a la persona en todo el sistema.</p></div>
+              <div><h3>Datos del cliente</h3><p>La cédula o el RUC identifican a la persona en todo el sistema.</p></div>
             </header>
 
             <div className="register-card__fields">
-              <Field label="Cédula" required error={errors.identification} icon={<IdCardIcon size={16} />}>
-                <input value={form.identification} inputMode="numeric" maxLength={10} placeholder="10 dígitos" autoComplete="off"
-                  aria-invalid={Boolean(errors.identification)} onChange={(event) => update('identification', event.target.value.replace(/\D/g, ''))} />
+              <Field label="Tipo de identificación" required error={errors.identificationType} icon={<IdCardIcon size={16} />}>
+                <select value={form.identificationType} aria-invalid={Boolean(errors.identificationType)}
+                  onChange={(event) => changeIdentificationType(event.target.value as IdentificationType)}>
+                  <option value="CEDULA">{IDENTIFICATION_LABELS.CEDULA}</option>
+                  <option value="RUC">{IDENTIFICATION_LABELS.RUC}</option>
+                </select>
               </Field>
-              <Field label="Teléfono" required error={errors.phone} icon={<PhoneIcon size={16} />}>
-                <input type="tel" inputMode="numeric" value={form.phone} placeholder="0991234567" autoComplete="off"
-                  aria-invalid={Boolean(errors.phone)} onChange={(event) => update('phone', sanitizePhone(event.target.value))} />
+              <Field label={`Número de ${IDENTIFICATION_LABELS[form.identificationType]}`} required error={errors.identification} icon={<IdCardIcon size={16} />}>
+                <input value={form.identification} inputMode="numeric" maxLength={IDENTIFICATION_LENGTH[form.identificationType]}
+                  placeholder={`${IDENTIFICATION_LENGTH[form.identificationType]} dígitos`} autoComplete="off"
+                  aria-invalid={Boolean(errors.identification)} onChange={(event) => update('identification', event.target.value.replace(/\D/g, ''))} />
               </Field>
               <Field label="Nombres" required error={errors.firstName} icon={<UserIcon size={16} />}>
                 <input value={form.firstName} maxLength={100} placeholder="Nombres completos" aria-invalid={Boolean(errors.firstName)}
@@ -111,11 +126,13 @@ export function ClientRegisterPage() {
                 <input value={form.lastName} maxLength={100} placeholder="Apellidos completos" aria-invalid={Boolean(errors.lastName)}
                   onChange={(event) => update('lastName', event.target.value)} />
               </Field>
-              <Field className="register-card__full" label="Correo electrónico" required error={errors.email} icon={<MailIcon size={16} />}>
+              <Field label="Correo electrónico" required error={errors.email} icon={<MailIcon size={16} />}>
                 <input type="email" value={form.email} maxLength={255} placeholder="cliente@correo.com" autoComplete="off"
                   aria-invalid={Boolean(errors.email)} onChange={(event) => update('email', event.target.value)} />
               </Field>
-              <Field className="register-card__full" label="Dirección" hint="Opcional" error={errors.address} icon={<HomeIcon size={16} />}>
+              <ClientPhoneField code={form.phoneCountryCode} number={form.phone} codeError={errors.phoneCountryCode} numberError={errors.phone}
+                onCodeChange={(value) => update('phoneCountryCode', value)} onNumberChange={(value) => update('phone', value)} />
+              <Field className="register-card__full" label="Dirección" required error={errors.address} icon={<HomeIcon size={16} />}>
                 <input value={form.address} maxLength={255} placeholder="Dirección del cliente" autoComplete="off"
                   aria-invalid={Boolean(errors.address)} onChange={(event) => update('address', event.target.value)} />
               </Field>

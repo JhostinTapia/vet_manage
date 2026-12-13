@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Activación e inactivación de especies en la API (`PATCH /api/v1/pets/species/:id/status`, HU-15): transiciones idempotentes, auditoría con usuario y fecha, permiso `species:change-status` (solo Veterinario) y disponibilidad de la especie para nuevas razas y pacientes sin alterar los existentes (riesgo R-07).
+Activación e inactivación de especies en la API (`PATCH /api/v1/pets/species/:id/status`, HU-15): rechazo de transiciones redundantes, auditoría con usuario y fecha, permiso `species:change-status` (solo Veterinario) y disponibilidad de la especie para nuevas razas y pacientes sin alterar los existentes (riesgo R-07).
 
 ## Requirements
 ### Requirement: Change the status of a species
@@ -20,7 +20,7 @@ The system SHALL allow an authenticated user with the `species:change-status` pe
 
 #### Scenario: Species already in the requested status
 - **WHEN** a Veterinarian requests the status the species already has
-- **THEN** the system returns HTTP `200` with the species and the corresponding confirmation message
+- **THEN** the system returns HTTP `409` with message `"La especie ya está activa"` (code `SPECIES_ALREADY_ACTIVE`) or `"La especie ya está inactiva"` (code `SPECIES_ALREADY_INACTIVE`)
 - **AND** does not write the species nor create an audit log
 
 ### Requirement: Reject invalid species status changes

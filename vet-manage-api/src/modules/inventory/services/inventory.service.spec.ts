@@ -43,6 +43,14 @@ function createCategoryVatPrismaMock(initial: Array<{
 }
 
 function createPrismaMock() {
+  const defaultProductDetail = {
+    id: 'product-1', code: 'PR-001', name: 'Producto', description: null,
+    unitPrice: new Prisma.Decimal('25.50'), stock: 10, minimumStock: null,
+    category: { id: 'category-1', name: 'Alimentos' },
+    brand: { id: 'brand-1', name: 'Dog Chow' }, createdAt: new Date('2026-01-01'), batches: [],
+  };
+  const productFindFirst = vi.fn().mockResolvedValue(defaultProductDetail);
+  const transactionProductFindFirst = vi.fn().mockResolvedValue(defaultProductDetail);
   const tx = {
     category: {
       upsert: vi.fn().mockResolvedValue({ id: 'category-1' }),
@@ -55,6 +63,7 @@ function createPrismaMock() {
       update: vi.fn().mockResolvedValue({ id: 'brand-1', name: 'Royal Canin', description: null }),
     },
     product: {
+      findFirst: transactionProductFindFirst,
       create: vi.fn().mockResolvedValue({
         id: 'product-1', code: 'PR-001', name: 'Producto', description: null,
         unitPrice: new Prisma.Decimal('25.50'), category: { id: 'category-1', name: 'Alimentos' },
@@ -81,11 +90,7 @@ function createPrismaMock() {
       },
       product: {
         findMany: vi.fn().mockResolvedValue([]),
-        findFirst: vi.fn().mockResolvedValue({
-          id: 'product-1', code: 'PR-001', name: 'Producto', description: null,
-          unitPrice: new Prisma.Decimal('25.50'), category: { id: 'category-1', name: 'Alimentos' },
-          brand: { id: 'brand-1', name: 'Dog Chow' }, createdAt: new Date('2026-01-01'),
-        }),
+        findFirst: productFindFirst,
       },
     },
     batch: {
@@ -231,6 +236,142 @@ describe('InventoryService', () => {
       expect(prisma.product.findMany).toHaveBeenCalledWith(expect.objectContaining({
         where: { isActive: true, name: { contains: 'A\\_50\\%\\\\B', mode: 'insensitive' } },
       }));
+    });
+  });
+
+  describe('consulta de existencias (HU-20)', () => {
+    const productId = '123e4567-e89b-12d3-a456-426614174000';
+
+    function createEntryAndReadState() {
+      const product = {
+        id: productId,
+        code: 'PR-001',
+        name: 'Alimento para perro',
+        description: null,
+        unitPrice: new Prisma.Decimal('25.50'),
+        stock: 10,
+        minimumStock: 10,
+        category: { id: 'category-1', name: 'Alimentos' },
+        brand: { id: 'brand-1', name: 'Dog Chow' },
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        isActive: true,
+      };
+      const batches = [{
+        id: 'batch-1',
+        productId,
+        code: 'L-2026-001',
+        expirationDate: new Date('2027-10-23T00:00:00.000Z'),
+        initialQuantity: 10,
+        availableQuantity: 10,
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+      }];
+      const tx = {
+        product: {
+          findFirst: vi.fn(async ({ where, select }: {
+            where: { id: string; isActive?: boolean };
+            select?: { id: boolean };
+          }) => {
+            if (where.id !== product.id || (where.isActive && !product.isActive)) return null;
+            if (select) return { id: product.id };
+            return { ...product, batches: [...batches] };
+          }),
+          update: vi.fn(async ({ data }: { where: { id: string }; data: { stock: { increment: number } } }) => {
+            product.stock += data.stock.increment;
+            return { id: product.id, code: product.code, name: product.name, stock: product.stock };
+          }),
+        },
+        batch: {
+          create: vi.fn(async ({ data }: { data: {
+            productId: string;
+            code: string;
+            expirationDate: Date;
+            initialQuantity: number;
+            availableQuantity: number;
+          } }) => {
+            const batch = {
+              id: `batch-${batches.length + 1}`,
+              ...data,
+              createdAt: new Date('2026-01-02T00:00:00.000Z'),
+              updatedAt: new Date('2026-01-02T00:00:00.000Z'),
+            };
+            batches.push(batch);
+            return batch;
+          }),
+        },
+      };
+      return {
+        product,
+        batches,
+        tx,
+        prisma: { $transaction: vi.fn((callback: (client: typeof tx) => Promise<unknown>) => callback(tx)) },
+      };
+    }
+
+    it('reflects a HU-02 entry on the next query using the shared persisted state', async () => {
+      const { prisma, product, batches, tx } = createEntryAndReadState();
+      const service = new InventoryService(prisma as never);
+      const beforeRead = {
+        stock: product.stock,
+        minimumStock: product.minimumStock,
+        quantities: batches.map(({ availableQuantity }) => availableQuantity),
+      };
+
+      const beforeEntry = await service.getProduct(productId);
+
+      expect(beforeEntry.stock).toBe(10);
+      expect(beforeEntry.minimumStock).toBe(10);
+      expect(beforeEntry.batches).toHaveLength(1);
+      expect({
+        stock: product.stock,
+        minimumStock: product.minimumStock,
+        quantities: batches.map(({ availableQuantity }) => availableQuantity),
+      }).toEqual(beforeRead);
+
+      await service.registerBatchEntry({
+        productId,
+        code: 'L-2026-002',
+        expirationDate: '2027-10-24',
+        initialQuantity: 5,
+      });
+
+      const afterEntry = await service.getProduct(productId);
+
+      expect(afterEntry.stock).toBe(15);
+      expect(afterEntry.minimumStock).toBe(10);
+      expect(afterEntry.batches.map(({ availableQuantity }) => availableQuantity)).toEqual([10, 5]);
+      expect(afterEntry.batches.reduce((total, batch) => total + batch.availableQuantity, 0)).toBe(15);
+      expect(tx.batch.create).toHaveBeenCalledTimes(1);
+      expect(tx.product.update).toHaveBeenCalledTimes(1);
+      expect(product.minimumStock).toBe(10);
+    });
+
+    it('identifies an expired lot without hiding its registered quantity', async () => {
+      const { prisma, tx } = createPrismaMock();
+      tx.product.findFirst.mockResolvedValue({
+        id: productId, code: 'PR-001', name: 'Producto', description: null,
+        unitPrice: new Prisma.Decimal('25.50'), stock: 5, minimumStock: null,
+        category: { id: 'category-1', name: 'Alimentos' },
+        brand: { id: 'brand-1', name: 'Dog Chow' }, createdAt: new Date('2026-01-01'),
+        batches: [{
+          id: 'lot-expired', code: 'L-EXP', expirationDate: new Date('2026-11-18T00:00:00.000Z'), availableQuantity: 5,
+        }],
+      });
+      const service = new InventoryService(prisma as never);
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-11-19T12:00:00.000Z'));
+      try {
+        const result = await service.getProduct(productId);
+
+        expect(result.batches).toEqual([{
+          id: 'lot-expired', code: 'L-EXP', expirationDate: '2026-11-18', availableQuantity: 5,
+          expirationStatus: 'EXPIRED',
+        }]);
+        expect(result.stock).toBe(5);
+        expect(tx.product.update).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 
@@ -387,23 +528,138 @@ describe('InventoryService', () => {
     expect(prisma.category.update).not.toHaveBeenCalled();
   });
 
-  it('loads a product with its category and brand', async () => {
-    const { prisma } = createPrismaMock();
+  it('loads a product with its original fields and all current batch inventory', async () => {
+    const { prisma, tx } = createPrismaMock();
+    const referenceDate = new Date('2026-11-19T12:00:00.000Z');
+    const batches = [
+      { id: 'lot-1', code: 'L-2026-001', expirationDate: new Date('2026-12-19T00:00:00.000Z'), availableQuantity: 10 },
+      { id: 'lot-2', code: 'L-2026-002', expirationDate: new Date('2027-01-19T00:00:00.000Z'), availableQuantity: 5 },
+    ];
+    tx.product.findFirst.mockResolvedValue({
+      id: 'product-1', code: 'PR-001', name: 'Producto', description: 'Descripción',
+      unitPrice: new Prisma.Decimal('25.50'), stock: 15, minimumStock: 10,
+      category: { id: 'category-1', name: 'Alimentos' },
+      brand: { id: 'brand-1', name: 'Dog Chow' }, createdAt: new Date('2026-01-01'), batches,
+    });
+    const service = new InventoryService(prisma as never);
+
+    vi.useFakeTimers();
+    vi.setSystemTime(referenceDate);
+    try {
+      const result = await service.getProduct('product-1');
+
+      expect(result).toMatchObject({
+        id: 'product-1', code: 'PR-001', name: 'Producto', description: 'Descripción',
+        unitPrice: '25.5', stock: 15, minimumStock: 10,
+        category: { id: 'category-1', name: 'Alimentos' },
+        brand: { id: 'brand-1', name: 'Dog Chow' },
+        batches: [
+          { id: 'lot-1', code: 'L-2026-001', expirationDate: '2026-12-19', availableQuantity: 10, expirationStatus: 'NOT_EXPIRED' },
+          { id: 'lot-2', code: 'L-2026-002', expirationDate: '2027-01-19', availableQuantity: 5, expirationStatus: 'NOT_EXPIRED' },
+        ],
+      });
+      expect(result.batches.reduce((total, batch) => total + batch.availableQuantity, 0)).toBe(15);
+      expect(prisma.$transaction).toHaveBeenCalledWith(
+        expect.any(Function),
+        { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+      );
+      expect(tx.product.findFirst).toHaveBeenCalledWith({
+        where: { id: 'product-1', isActive: true },
+        include: {
+          category: true,
+          brand: true,
+          batches: {
+            select: { id: true, code: true, expirationDate: true, availableQuantity: true },
+            orderBy: [{ expirationDate: 'asc' }, { code: 'asc' }],
+          },
+        },
+      });
+      expect(prisma.product.findFirst).not.toHaveBeenCalled();
+      expect(tx.product.update).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('returns an active product with zero stock and includes a zero-quantity lot', async () => {
+    const { prisma, tx } = createPrismaMock();
+    tx.product.findFirst.mockResolvedValue({
+      id: 'product-1', code: 'PR-001', name: 'Producto', description: null,
+      unitPrice: new Prisma.Decimal('25.50'), stock: 0, minimumStock: 0,
+      category: { id: 'category-1', name: 'Alimentos' },
+      brand: { id: 'brand-1', name: 'Dog Chow' }, createdAt: new Date('2026-01-01'),
+      batches: [{ id: 'lot-empty', code: 'L-EMPTY', expirationDate: new Date('2027-01-01'), availableQuantity: 0 }],
+    });
     const service = new InventoryService(prisma as never);
 
     const result = await service.getProduct('product-1');
 
-    expect(result).toMatchObject({ id: 'product-1', category: { name: 'Alimentos' }, brand: { name: 'Dog Chow' } });
-    expect(prisma.product.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'product-1', isActive: true } }));
+    expect(result.stock).toBe(0);
+    expect(result.minimumStock).toBe(0);
+    expect(result.batches).toMatchObject([{ id: 'lot-empty', code: 'L-EMPTY', availableQuantity: 0 }]);
+    expect(tx.product.update).not.toHaveBeenCalled();
+  });
+
+  it('returns an active product with no batches and an unconfigured minimum stock', async () => {
+    const { prisma, tx } = createPrismaMock();
+    tx.product.findFirst.mockResolvedValue({
+      id: 'product-1', code: 'PR-001', name: 'Producto', description: null,
+      unitPrice: new Prisma.Decimal('25.50'), stock: 12, minimumStock: null,
+      category: { id: 'category-1', name: 'Alimentos' },
+      brand: { id: 'brand-1', name: 'Dog Chow' }, createdAt: new Date('2026-01-01'), batches: [],
+    });
+    const service = new InventoryService(prisma as never);
+
+    const result = await service.getProduct('product-1');
+
+    expect(result.stock).toBe(12);
+    expect(result.minimumStock).toBeNull();
+    expect(result.batches).toEqual([]);
+  });
+
+  it('does not mark a lot expiring today as expired and preserves its quantity', async () => {
+    const { prisma, tx } = createPrismaMock();
+    tx.product.findFirst.mockResolvedValue({
+      id: 'product-1', code: 'PR-001', name: 'Producto', description: null,
+      unitPrice: new Prisma.Decimal('25.50'), stock: 5, minimumStock: 10,
+      category: { id: 'category-1', name: 'Alimentos' },
+      brand: { id: 'brand-1', name: 'Dog Chow' }, createdAt: new Date('2026-01-01'),
+      batches: [{ id: 'lot-today', code: 'L-HOY', expirationDate: new Date('2026-11-19T00:00:00.000Z'), availableQuantity: 5 }],
+    });
+    const service = new InventoryService(prisma as never);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-19T12:00:00.000Z'));
+    try {
+      const result = await service.getProduct('product-1');
+
+      expect(result.batches).toEqual([{
+        id: 'lot-today', code: 'L-HOY', expirationDate: '2026-11-19', availableQuantity: 5,
+        expirationStatus: 'NOT_EXPIRED',
+      }]);
+      expect(tx.product.update).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('returns 404 for a missing product without exposing persistence errors', async () => {
+    const { prisma, tx } = createPrismaMock();
+    tx.product.findFirst.mockResolvedValue(null);
+    const service = new InventoryService(prisma as never);
+
+    await expect(service.getProduct('missing')).rejects.toMatchObject({
+      statusCode: 404,
+      message: 'Producto no encontrado',
+    });
   });
 
   it('returns not found for an invalid product id format', async () => {
-    const { prisma } = createPrismaMock();
-    prisma.product.findFirst.mockRejectedValue({ code: 'P2023' });
+    const { prisma, tx } = createPrismaMock();
+    tx.product.findFirst.mockRejectedValue({ code: 'P2023' });
     const service = new InventoryService(prisma as never);
 
     await expect(service.getProduct('not-a-uuid')).rejects.toMatchObject({ statusCode: 404, message: 'Producto no encontrado' });
-    expect(prisma.product.findFirst).toHaveBeenCalled();
+    expect(tx.product.findFirst).toHaveBeenCalled();
   });
 
   it('updates a product and serializes its decimal price', async () => {
@@ -572,6 +828,288 @@ describe('InventoryService', () => {
         .rejects.toMatchObject({ statusCode: 404, message: 'El producto seleccionado no existe' });
       expect(tx.batch.create).not.toHaveBeenCalled();
       expect(tx.product.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updateProductMinimumStock (HU-03)', () => {
+    const PRODUCT_ID = '123e4567-e89b-12d3-a456-426614174000';
+
+    function createMinimumStockMock(initial: number | null) {
+      const product = { id: PRODUCT_ID, minimumStock: initial };
+      const tx = {
+        product: {
+          findFirst: vi.fn(async ({ where }: { where: { id: string; isActive: boolean } }) =>
+            where.id === PRODUCT_ID && where.isActive
+              ? { id: PRODUCT_ID, minimumStock: product.minimumStock }
+              : null),
+          update: vi.fn(async ({ where, data }: { where: { id: string }; data: { minimumStock: number } }) => {
+            if (where.id !== PRODUCT_ID) throw { code: 'P2025' };
+            product.minimumStock = data.minimumStock;
+            return { id: PRODUCT_ID, minimumStock: product.minimumStock };
+          }),
+        },
+      };
+      return { product, tx, prisma: { $transaction: vi.fn((callback) => callback(tx)) } };
+    }
+
+    it('configura por primera vez el stock mínimo en una transacción y solo ese campo', async () => {
+      const { prisma, tx, product } = createMinimumStockMock(null);
+      const service = new InventoryService(prisma as never);
+
+      await expect(service.updateProductMinimumStock(PRODUCT_ID, 10)).resolves.toEqual({
+        id: PRODUCT_ID, minimumStock: 10, isFirstConfiguration: true,
+      });
+      expect(tx.product.update).toHaveBeenCalledWith({
+        where: { id: PRODUCT_ID },
+        data: { minimumStock: 10 },
+        select: { id: true, minimumStock: true },
+      });
+      expect(product.minimumStock).toBe(10);
+    });
+
+    it('actualiza el stock mínimo existente y acepta 0 como umbral', async () => {
+      const { prisma, tx } = createMinimumStockMock(10);
+      const service = new InventoryService(prisma as never);
+
+      await expect(service.updateProductMinimumStock(PRODUCT_ID, '0')).resolves.toEqual({
+        id: PRODUCT_ID, minimumStock: 0, isFirstConfiguration: false,
+      });
+      expect(tx.product.update).toHaveBeenCalledWith(expect.objectContaining({ data: { minimumStock: 0 } }));
+    });
+
+    it.each([
+      ['vacío', ''],
+      ['letras', 'abc'],
+      ['símbolos', '$10'],
+      ['decimal', 2.5],
+      ['negativo', -5],
+    ])('rechaza el valor %s sin abrir transacción ni persistir', async (_caso, value) => {
+      const { prisma, tx, product } = createMinimumStockMock(10);
+      const service = new InventoryService(prisma as never);
+
+      await expect(service.updateProductMinimumStock(PRODUCT_ID, value))
+        .rejects.toMatchObject({ statusCode: 400 });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(tx.product.update).not.toHaveBeenCalled();
+      expect(product.minimumStock).toBe(10);
+    });
+
+    it('responde 404 si el producto no existe o está inactivo', async () => {
+      const { prisma, tx } = createMinimumStockMock(10);
+      const service = new InventoryService(prisma as never);
+
+      await expect(service.updateProductMinimumStock('123e4567-e89b-12d3-a456-426614174999', 5))
+        .rejects.toMatchObject({ statusCode: 404, message: 'Producto no encontrado' });
+      expect(tx.product.update).not.toHaveBeenCalled();
+    });
+
+    it('devuelve el stock mínimo en el listado y en el detalle del producto', async () => {
+      const { prisma, tx } = createPrismaMock();
+      const product = {
+        id: 'product-1', code: 'PR-001', name: 'Producto', description: null,
+        unitPrice: new Prisma.Decimal('25.50'), stock: 10, minimumStock: 5,
+        category: { id: 'category-1', name: 'Alimentos' },
+        brand: { id: 'brand-1', name: 'Dog Chow' }, createdAt: new Date('2026-01-01'), batches: [],
+      };
+      prisma.product.findMany.mockResolvedValue([product]);
+      tx.product.findFirst.mockResolvedValue({ ...product, minimumStock: null });
+      const service = new InventoryService(prisma as never);
+
+      await expect(service.listProducts()).resolves.toMatchObject([{ id: 'product-1', minimumStock: 5 }]);
+      await expect(service.getProduct('product-1')).resolves.toMatchObject({ id: 'product-1', minimumStock: null });
+    });
+  });
+
+  describe('adjustBatchStock (HU-11)', () => {
+    const BATCH_ID = '123e4567-e89b-42d3-a456-426614174001';
+    const PRODUCT_ID = '123e4567-e89b-42d3-a456-426614174000';
+    const USER_ID = '123e4567-e89b-42d3-a456-426614174002';
+
+    function createAdjustmentMock({ batchQuantity = 20, productStock = 30 } = {}) {
+      const state = { batchQuantity, productStock };
+      const tx = {
+        batch: {
+          findUnique: vi.fn(async () => ({ id: BATCH_ID, productId: PRODUCT_ID, availableQuantity: state.batchQuantity })),
+          updateMany: vi.fn(async ({ where, data }: {
+            where: { id: string; availableQuantity: number };
+            data: { availableQuantity: number };
+          }) => {
+            if (where.id !== BATCH_ID || where.availableQuantity !== state.batchQuantity) return { count: 0 };
+            state.batchQuantity = data.availableQuantity;
+            return { count: 1 };
+          }),
+        },
+        product: {
+          findUnique: vi.fn(async () => ({ id: PRODUCT_ID, stock: state.productStock })),
+          updateMany: vi.fn(async ({ where, data }: {
+            where: { id: string; stock?: { gte: number } };
+            data: { stock: { increment?: number; decrement?: number } };
+          }) => {
+            if (where.id !== PRODUCT_ID || (where.stock?.gte !== undefined && state.productStock < where.stock.gte)) {
+              return { count: 0 };
+            }
+            state.productStock += data.stock.increment ?? -(data.stock.decrement ?? 0);
+            return { count: 1 };
+          }),
+        },
+        inventoryMovement: {
+          create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+            id: 'movement-1',
+            occurredAt: new Date('2026-11-26T12:00:00.000Z'),
+            ...data,
+          })),
+        },
+      };
+      const prisma = {
+        $transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
+      };
+      return { prisma, tx, state };
+    }
+
+    it('decreases the batch and aggregate product stock and records a signed movement atomically', async () => {
+      const { prisma, tx, state } = createAdjustmentMock();
+      const service = new InventoryService(prisma as never);
+
+      const result = await service.adjustBatchStock(BATCH_ID, {
+        newQuantity: 18,
+        reason: ' Diferencia detectada en conteo físico ',
+      }, USER_ID);
+
+      expect(state).toEqual({ batchQuantity: 18, productStock: 28 });
+      expect(tx.batch.updateMany).toHaveBeenCalledWith({
+        where: { id: BATCH_ID, availableQuantity: 20 },
+        data: { availableQuantity: 18 },
+      });
+      expect(tx.product.updateMany).toHaveBeenCalledWith({
+        where: { id: PRODUCT_ID, stock: { gte: 2 } },
+        data: { stock: { decrement: 2 } },
+      });
+      expect(tx.inventoryMovement.create).toHaveBeenCalledWith({
+        data: {
+          batchId: BATCH_ID,
+          type: 'AJUSTE',
+          quantity: -2,
+          stockBefore: 20,
+          stockAfter: 18,
+          reason: 'Diferencia detectada en conteo físico',
+          userId: USER_ID,
+        },
+      });
+      expect(result).toMatchObject({ type: 'AJUSTE', quantity: -2, stockBefore: 20, stockAfter: 18, productStock: 28 });
+    });
+
+    it('increases aggregate stock when the physical count is higher', async () => {
+      const { prisma, tx, state } = createAdjustmentMock({ batchQuantity: 18, productStock: 28 });
+      const service = new InventoryService(prisma as never);
+
+      const result = await service.adjustBatchStock(BATCH_ID, { newQuantity: '20', reason: 'Conteo físico' }, USER_ID);
+
+      expect(state).toEqual({ batchQuantity: 20, productStock: 30 });
+      expect(tx.product.updateMany).toHaveBeenCalledWith({
+        where: { id: PRODUCT_ID },
+        data: { stock: { increment: 2 } },
+      });
+      expect(result).toMatchObject({ quantity: 2, stockBefore: 18, stockAfter: 20, productStock: 30 });
+    });
+
+    it('allows a zero balance and records a no-op adjustment without changing product stock', async () => {
+      const { prisma, tx, state } = createAdjustmentMock({ batchQuantity: 10, productStock: 10 });
+      const service = new InventoryService(prisma as never);
+
+      const result = await service.adjustBatchStock(BATCH_ID, { newQuantity: 0, reason: 'Conteo sin unidades' }, USER_ID);
+      const noOp = await service.adjustBatchStock(BATCH_ID, { newQuantity: 0, reason: 'Confirmación de saldo' }, USER_ID);
+
+      expect(result).toMatchObject({ quantity: -10, stockBefore: 10, stockAfter: 0, productStock: 0 });
+      expect(noOp).toMatchObject({ quantity: 0, stockBefore: 0, stockAfter: 0, productStock: 0 });
+      expect(state).toEqual({ batchQuantity: 0, productStock: 0 });
+      expect(tx.product.updateMany).toHaveBeenCalledTimes(1);
+      expect(tx.inventoryMovement.create).toHaveBeenCalledTimes(2);
+    });
+
+    it('rejects invalid quantity or missing reason before opening a transaction', async () => {
+      const { prisma, tx } = createAdjustmentMock();
+      const service = new InventoryService(prisma as never);
+
+      await expect(service.adjustBatchStock(BATCH_ID, { newQuantity: -3, reason: 'Conteo' }, USER_ID))
+        .rejects.toMatchObject({ statusCode: 400, message: 'El saldo no puede ser negativo; ingresa un número entero mayor o igual a cero' });
+      await expect(service.adjustBatchStock(BATCH_ID, { newQuantity: 18, reason: ' ' }, USER_ID))
+        .rejects.toMatchObject({ statusCode: 400, message: 'Debe ingresar el motivo del ajuste' });
+      await expect(service.adjustBatchStock(BATCH_ID, null, USER_ID)).rejects.toMatchObject({ statusCode: 400 });
+
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(tx.batch.updateMany).not.toHaveBeenCalled();
+      expect(tx.inventoryMovement.create).not.toHaveBeenCalled();
+    });
+
+    it('does not change stock or create history when the lot is missing or has changed concurrently', async () => {
+      const missing = createAdjustmentMock();
+      missing.tx.batch.findUnique.mockResolvedValue(null);
+      const missingService = new InventoryService(missing.prisma as never);
+      await expect(missingService.adjustBatchStock(BATCH_ID, { newQuantity: 18, reason: 'Conteo' }, USER_ID))
+        .rejects.toMatchObject({ statusCode: 404, message: 'Lote no encontrado' });
+      expect(missing.tx.inventoryMovement.create).not.toHaveBeenCalled();
+
+      const stale = createAdjustmentMock();
+      stale.tx.batch.updateMany.mockResolvedValue({ count: 0 });
+      const staleService = new InventoryService(stale.prisma as never);
+      await expect(staleService.adjustBatchStock(BATCH_ID, { newQuantity: 18, reason: 'Conteo' }, USER_ID))
+        .rejects.toMatchObject({ statusCode: 409 });
+      expect(stale.tx.product.updateMany).not.toHaveBeenCalled();
+      expect(stale.tx.inventoryMovement.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a decrease that would make the aggregate product stock negative', async () => {
+      const { prisma, tx } = createAdjustmentMock({ batchQuantity: 5, productStock: 1 });
+      const service = new InventoryService(prisma as never);
+
+      await expect(service.adjustBatchStock(BATCH_ID, { newQuantity: 0, reason: 'Conteo' }, USER_ID))
+        .rejects.toMatchObject({ statusCode: 400, message: 'El stock total del producto no permite aplicar esta disminución' });
+      expect(tx.inventoryMovement.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('listBatchMovements (HU-11)', () => {
+    it('returns lot movements newest-first with the responsible user name', async () => {
+      const occurredAt = new Date('2026-11-26T12:00:00.000Z');
+      const movement = {
+        id: 'movement-1', batchId: 'batch-1', type: 'AJUSTE', quantity: -2,
+        stockBefore: 20, stockAfter: 18, reason: 'Conteo físico', occurredAt, userId: 'user-1',
+      };
+      const batchFindUnique = vi.fn().mockResolvedValue({ id: 'batch-1' });
+      const movementFindMany = vi.fn().mockResolvedValue([movement]);
+      const userFindMany = vi.fn().mockResolvedValue([{
+        id: 'user-1', person: { firstName: 'Ana', lastName: 'Pérez', email: 'ana@example.com' },
+      }]);
+      const service = new InventoryService({
+        batch: { findUnique: batchFindUnique },
+        inventoryMovement: { findMany: movementFindMany },
+        user: { findMany: userFindMany },
+      } as never);
+
+      await expect(service.listBatchMovements('batch-1')).resolves.toEqual([{
+        ...movement,
+        occurredAt: occurredAt.toISOString(),
+        userName: 'Ana Pérez',
+      }]);
+      expect(movementFindMany).toHaveBeenCalledWith({
+        where: { batchId: 'batch-1' },
+        orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
+      });
+      expect(userFindMany).toHaveBeenCalledWith({
+        where: { id: { in: ['user-1'] } },
+        select: { id: true, person: { select: { firstName: true, lastName: true, email: true } } },
+      });
+    });
+
+    it('returns not found when the requested lot does not exist', async () => {
+      const movementFindMany = vi.fn();
+      const service = new InventoryService({
+        batch: { findUnique: vi.fn().mockResolvedValue(null) },
+        inventoryMovement: { findMany: movementFindMany },
+      } as never);
+
+      await expect(service.listBatchMovements('missing')).rejects.toMatchObject({ statusCode: 404 });
+      expect(movementFindMany).not.toHaveBeenCalled();
     });
   });
 });

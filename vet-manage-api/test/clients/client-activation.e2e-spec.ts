@@ -173,12 +173,17 @@ describe('Activar un cliente (e2e, HU-05)', () => {
     expect(logs[0].occurredAt.getTime()).toBeGreaterThanOrEqual(before.getTime() - 1000);
   });
 
-  it('responde con éxito si el cliente ya está activo, sin registrar auditoría (200)', async () => {
+  it('rechaza activar un cliente que ya está activo, sin registrar auditoría (409, CP-186)', async () => {
     const { id, person } = await createClient('ACTIVE');
 
-    const response = await activate(id).expect(200);
+    const response = await activate(id).expect(409);
 
-    expect(response.body.data).toEqual({ id, status: 'ACTIVE' });
+    expect(response.body).toMatchObject({
+      success: false,
+      message: 'El cliente ya está activo',
+      code: 'CLIENT_ALREADY_ACTIVE',
+    });
+    expect(await statusOf(id)).toBe('ACTIVE');
     expect(await auditOf(person.identification)).toHaveLength(0);
   });
 

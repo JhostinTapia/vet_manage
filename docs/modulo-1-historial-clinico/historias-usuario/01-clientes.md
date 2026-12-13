@@ -4,68 +4,124 @@ Historias de usuario del Módulo 1 – Historial Clínico (HU-01 a HU-06).
 
 | HU | Nombre | Actor |
 | --- | --- | --- |
-| HU-01 | Registrar datos del cliente | Recepcionista , Veterinario, Gerente |
+| HU-01 | Registrar datos del cliente | Gerente, Veterinario, Recepcionista |
 | HU-02 | Actualizar los datos del cliente | Recepcionista, Gerente, Veterinario |
 | HU-03 | Dar de baja un cliente | Gerente , Veterinario |
 | HU-04 | Inactivar un Cliente | Recepcionista , Gerente |
 | HU-05 | Activar un Cliente | Recepcionista , Gerente |
-| HU-06 | Consultar clientes | Recepcionista , Gerente Veterinario |
+| HU-06 | Consultar clientes | Recepcionista, Gerente, Veterinario, Técnico Veterinario |
 
 ## HU-01 · Registrar datos del cliente
 
 | Actor | Requisitos vinculados |
 | --- | --- |
-| Recepcionista , Veterinario, Gerente | RF-01 |
+| Gerente, Veterinario, Recepcionista | RF-01 |
 
 **Historia**
 
-> Como Recepcionista, Veterinario o Gerente quiero registrar un cliente para identificarlo sin duplicados y poder asociar sus mascotas.
+> Como Recepcionista, Veterinario o Gerente quiero registrar un cliente  para identificarlo sin duplicados y poder asociar sus mascotas.
 
 **Criterios de aceptación**
 
-#### Escenario 1: Registro exitoso de un cliente con datos válidos
+Todos los campos del formulario son obligatorios: tipo de identificación, número de identificación, primer nombre, primer apellido, código de país, teléfono de contacto, correo electrónico y dirección. El código de país aparece con el valor predeterminado de Ecuador (+593) y el usuario puede cambiarlo escribiendo otro código.
+
+#### Escenario 1: Registro exitoso de un cliente con cédula
 
 ```gherkin
-Dado que el Recepcionista, Veterinario o Gerente se encuentra en el formulario de registro de cliente
-Cuando ingresa los campos obligatorios (cédula de 10 dígitos numéricos, primer nombre, primer apellido, teléfono de 10 dígitos numéricos y correo con formato (usuario@dominio.com) y la dirección opcional, y presiona el botón "Guardar"
-Entonces el sistema debe guardar el cliente en la base de datos con estado "Activo"
+Dado que el Recepcionista, Veterinario o Gerente se encuentra en el formulario de registro de cliente.
+Cuando selecciona el tipo de identificación "Cédula", ingresa un número válido de 10 dígitos numéricos, primer nombre, primer apellido, mantiene el código de país predeterminado (+593) o ingresa otro código manualmente, ingresa un teléfono de contacto válido, un correo electrónico con formato válido (por ejemplo, usuario@dominio.com) y una dirección, y presiona el botón "Guardar".
+Entonces el sistema debe validar los datos ingresados y guardar el cliente en la base de datos con estado "Activo".
 Y debe mostrar el mensaje "Cliente registrado exitosamente".
 ```
 
-#### Escenario 2: Omitir campos obligatorios
+#### Escenario 2: Registro exitoso de un cliente con RUC
 
 ```gherkin
-Dado que el Recepcionista, Veterinario o Gerente se encuentra en el formulario de registro de cliente
-Cuando deja en blanco uno o más campos obligatorios(ej. contacto), se presiona el botón "Guardar"
-Entonces el sistema debe detener el guardado del registro
-Y debe resaltar los campos requeridos vacíos y mostrar el mensaje "Por favor, complete todos los campos obligatorios" .
+Dado que el Recepcionista, Veterinario o Gerente se encuentra en el formulario de registro de cliente.
+Cuando selecciona el tipo de identificación "RUC", ingresa un número válido de 13 dígitos numéricos, primer nombre, primer apellido, mantiene el código de país predeterminado (+593) o ingresa otro código manualmente, ingresa un teléfono de contacto válido, un correo electrónico con formato válido (por ejemplo, usuario@dominio.com) y una dirección, y presiona el botón "Guardar".
+Entonces el sistema debe validar los datos ingresados y guardar el cliente en la base de datos con estado "Activo".
+Y debe mostrar el mensaje "Cliente registrado exitosamente".
 ```
 
-#### Escenario 3: Registrar una identificación existente
+#### Escenario 3: Omitir campos obligatorios
 
 ```gherkin
-Dado que existe un cliente registrado en el sistema con número de cédula
-Cuando el Recepcionista, Gerente ingresa el mismo número de cédula junto a los demás datos requeridos, presiona el botón "Guardar"
-Entonces el sistema debe rechazar la transacción
-Y debe mostrar el mensaje "Número de cédula ya registrado".
+Dado que el Recepcionista, Veterinario o Gerente se encuentra en el formulario de registro de cliente.
+Cuando deja en blanco uno o más campos obligatorios (tipo de identificación, número de identificación, primer nombre, primer apellido, código de país, teléfono de contacto, correo electrónico o dirección) y presiona el botón "Guardar".
+Entonces el sistema debe impedir el registro del cliente.
+Y debe resaltar los campos requeridos vacíos y mostrar el mensaje "Por favor, complete todos los campos obligatorios".
 ```
 
-#### Escenario 4: Validar número de cédula inválido
+#### Escenario 4: Registrar una identificación duplicada
 
 ```gherkin
-Dado que el Recepcionista se encuentra en el formulario de registro de cliente
-Cuando ingresa un número de cédula que no cumple con el formato exacto de 10 dígitos numéricos (ej. alfanumérico o longitud diferente) y presiona el botón "Guardar"
-Entonces el sistema debe rechazar la transacción
-Y debe resaltar el campo cédula y mostrar el mensaje "Número de cédula no válido" .
+Dado que existe un cliente registrado en el sistema con un número de cédula o RUC.
+Cuando el Recepcionista, Veterinario o Gerente intenta registrar otro cliente utilizando el mismo número de identificación.
+Entonces el sistema debe rechazar el registro.
+Y debe mostrar el mensaje "Número de identificación ya registrado".
 ```
 
-#### Escenario 5: Validar formato incorrecto en correo electrónico y teléfono de contacto
+#### Escenario 5: Validar número de cédula inválido
 
 ```gherkin
-Dado que el Recepcionista se encuentra en el formulario de registro de cliente
-Cuando ingresa un correo electrónico sin formato válido((usuario@dominio.com) ) o un teléfono con caracteres alfabéticos, si no contiene exactamente 10 dígitos, o con prefijo inválido presiona el botón "Guardar"
-Entonces el sistema debe bloquear el guardado del registro
-Y debe resaltar los campos erróneos y mostrar el mensaje "Por favor, ingrese un correo y número de teléfono válido" .
+Dado que el Recepcionista, Veterinario o Gerente se encuentra en el formulario de registro de cliente.
+Cuando selecciona el tipo de identificación "Cédula" e ingresa un número que no cumple con las reglas de validación establecidas para una cédula ecuatoriana de 10 dígitos numéricos, y presiona el botón "Guardar".
+Entonces el sistema debe impedir el registro.
+Y debe resaltar el campo de identificación y mostrar el mensaje "Número de cédula no válido".
+```
+
+#### Escenario 6: Validar número de RUC inválido
+
+```gherkin
+Dado que el Recepcionista, Veterinario o Gerente se encuentra en el formulario de registro de cliente.
+Cuando selecciona el tipo de identificación "RUC" e ingresa un número que no cumple con las reglas de validación establecidas para un RUC ecuatoriano de 13 dígitos numéricos, y presiona el botón "Guardar".
+Entonces el sistema debe impedir el registro.
+Y debe resaltar el campo de identificación y mostrar el mensaje "Número de RUC no válido".
+```
+
+#### Escenario 7: Código de país predeterminado
+
+```gherkin
+Dado que el Recepcionista, Veterinario o Gerente abre el formulario de registro de cliente.
+Cuando el sistema muestra el campo de teléfono de contacto.
+Entonces el campo código de país debe aparecer con el valor predeterminado "+593" (Ecuador).
+Y debe ser editable para que el usuario pueda reemplazarlo manualmente.
+```
+
+#### Escenario 8: Ingresar manualmente otro código de país
+
+```gherkin
+Dado que el Recepcionista, Veterinario o Gerente se encuentra en el formulario de registro de cliente.
+Cuando borra el código predeterminado "+593" y escribe manualmente otro código de país (por ejemplo, +34, +57 o +1) e ingresa el teléfono de contacto.
+Entonces el sistema debe aceptar el código ingresado si tiene un formato válido.
+Y debe almacenar el código de país junto con el teléfono de contacto.
+```
+
+#### Escenario 9: Validar código de país y teléfono de contacto
+
+```gherkin
+Dado que el Recepcionista, Veterinario o Gerente se encuentra en el formulario de registro de cliente.
+Cuando ingresa un código de país que no empieza con "+" seguido de 1 a 3 dígitos, o un teléfono de contacto con letras, símbolos o una longitud fuera del rango de 7 a 12 dígitos, y presiona el botón "Guardar".
+Entonces el sistema debe impedir el registro del cliente.
+Y debe resaltar los campos incorrectos y mostrar el mensaje "Por favor, ingrese un teléfono de contacto válido".
+```
+
+#### Escenario 10: Validar formato incorrecto del correo electrónico
+
+```gherkin
+Dado que el Recepcionista, Veterinario o Gerente se encuentra en el formulario de registro de cliente.
+Cuando ingresa un correo electrónico que no cumple con un formato válido (por ejemplo, usuario@dominio o usuariodominio.com) y presiona el botón "Guardar".
+Entonces el sistema debe impedir el registro del cliente.
+Y debe resaltar el campo correo electrónico y mostrar el mensaje "Por favor, ingrese un correo electrónico válido".
+```
+
+#### Escenario 11: Registrar cliente sin dirección
+
+```gherkin
+Dado que el Recepcionista, Veterinario o Gerente se encuentra en el formulario de registro de cliente.
+Cuando deja vacío el campo dirección y presiona el botón "Guardar".
+Entonces el sistema debe impedir el registro del cliente.
+Y debe resaltar el campo dirección y mostrar el mensaje "La dirección es obligatoria".
 ```
 
 ---
@@ -82,31 +138,38 @@ Y debe resaltar los campos erróneos y mostrar el mensaje "Por favor, ingrese un
 
 **Criterios de aceptación**
 
+Todos los campos editables son obligatorios: primer nombre, primer apellido, código de país, teléfono de contacto, correo electrónico y dirección. El tipo y número de identificación no se pueden editar.
+
 #### Escenario 1: Actualización exitosa de los datos del cliente
 
 ```gherkin
-Dado que el Recepcionista se encuentra en el formulario de edición del cliente
-Cuando modifica uno o más campos editables (primer nombre, primer apellido, teléfono de 10 dígitos, correo válido (usuario@dominio.com) o dirección) y presiona el botón "Guardar Cambios"
-Entonces el sistema debe actualizar los datos del cliente en la base de datos
-Y debe mostrar el mensaje "Datos actualizados correctamente".
+Dado que el Recepcionista, Veterinario o Gerente accede al formulario de edición de un cliente registrado,
+Cuando modifica el primer nombre, primer apellido, código de país, teléfono de contacto, correo electrónico o dirección con información válida y guarda los cambios,
+Entonces el sistema debe validar los datos, actualizar la información en la base de datos y mostrar el mensaje: "Datos actualizados correctamente".
 ```
 
-#### Escenario 2: Inmutabilidad del número de cédula durante la edición
+#### Escenario 2: Mantener inmutable el tipo y número de identificación
 
 ```gherkin
-Dado que el Recepcionista se encuentra en el formulario de edición de un cliente registrado
-Cuando visualiza el campo correspondiente al número de cédula
-Entonces el sistema debe mantener el campo de cédula deshabilitado en modo lectura
-Y no debe permitir modificar el número de cédula para preservar la identificación única del cliente.
+Dado que el Recepcionista, Veterinario o Gerente accede al formulario de edición de un cliente registrado con Cédula o RUC,
+Cuando visualiza los datos de identificación,
+Entonces el sistema debe mostrar el tipo y número de identificación como campos de solo lectura, sin permitir modificarlos, independientemente de si corresponden a una Cédula o un RUC.
 ```
 
-#### Escenario 3: Omitir campos obligatorios durante la edición
+#### Escenario 3: Actualizar los datos dejando campos obligatorios vacíos
 
 ```gherkin
-Dado que el Recepcionista se encuentra en el formulario de edición de un cliente registrado
-Cuando borra o deja en blanco uno o más campos obligatorios (primer nombre, primer apellido, teléfono o correo valido (usuario@dominio.com) ), se presiona el botón "Guardar Cambios"
-Entonces el sistema debe detener la actualización del registro
-Y debe resaltar los campos vacíos y mostrar el mensaje "Por favor, complete todos los campos obligatorios".
+Dado que el Recepcionista, Veterinario o Gerente se encuentra en el formulario de edición de un cliente,
+Cuando elimina o deja vacío alguno de los campos obligatorios (primer nombre, primer apellido, código de país, teléfono de contacto, correo electrónico o dirección) e intenta guardar los cambios,
+Entonces el sistema debe impedir la actualización, resaltar los campos incompletos y mostrar el mensaje: "Por favor, complete todos los campos obligatorios".
+```
+
+#### Escenario 4: Validar código de país y teléfono de contacto al actualizar
+
+```gherkin
+Dado que el Recepcionista, Veterinario o Gerente se encuentra en el formulario de edición de un cliente, donde el código de país y el teléfono de contacto se muestran con los valores registrados previamente,
+Cuando ingresa manualmente un código de país que no empieza con "+" seguido de 1 a 3 dígitos, o un teléfono de contacto con letras, símbolos o una longitud fuera del rango de 7 a 12 dígitos, e intenta guardar los cambios,
+Entonces el sistema debe impedir la actualización, resaltar los campos incorrectos y mostrar el mensaje: "Por favor, ingrese un teléfono de contacto válido".
 ```
 
 ---
@@ -284,44 +347,64 @@ Cuando el sistema muestra las acciones disponibles.
 Entonces el sistema no debe mostrar la opción «Activar», impidiendo que el cliente vuelva a estar disponible en la gestión operativa de la clínica.
 ```
 
+#### Escenario 6: Evitar activaciones concurrentes duplicadas
+
+```gherkin
+Dado que un cliente tiene estado «Inactivo».
+Cuando dos solicitudes simultáneas intentan activar al mismo cliente.
+Entonces una solicitud debe completar la activación y la otra debe responder con conflicto «409».
+Y el estado debe actualizarse y auditarse una sola vez.
+```
+
 ---
 
 ## HU-06 · Consultar clientes
 
 | Actor | Requisitos vinculados |
 | --- | --- |
-| Recepcionista , Gerente Veterinario | RF-06 |
+| Recepcionista, Gerente, Veterinario, Técnico Veterinario | RF-06 |
 
 **Historia**
 
-> Como Recepcionista, quiero consultar clientes registrados por su número de cédula, primer nombre o primer apellido, para vincular o seleccionar a sus mascotas de forma inmediata en los flujos de recepción, agendamiento o consulta
+> Como Recepcionista, quiero consultar clientes registrados por su número de cédula,RUC,  primer nombre o primer apellido, para vincular o seleccionar a sus mascotas de forma inmediata en los flujos de recepción, agendamiento o consulta
 
 **Criterios de aceptación**
 
-#### Escenario 1: Búsqueda exacta por número de cédula
+La ficha del cliente muestra: tipo y número de identificación, primer nombre, primer apellido, código de país con teléfono de contacto, correo electrónico, dirección y estado.
+
+#### Escenario 1: Búsqueda exacta por número de Cédula
 
 ```gherkin
-Dado que el Recepcionista, Gerente se encuentra en el módulo de búsqueda de clientes
-Cuando ingresa el número de cédula y presiona el botón "Buscar"
-Entonces el sistema debe desplegar en un tiempo máximo de respuesta de 3 segundos únicamente la ficha del cliente coincidente
+Dado que el Recepcionista, Veterinario o Gerente se encuentra en el módulo de búsqueda de clientes,
+Cuando ingresa un número de Cédula registrado y presiona el botón "Buscar",
+Entonces el sistema debe mostrar, en un tiempo máximo de respuesta de 3 segundos, únicamente la ficha del cliente coincidente, incluyendo su teléfono de contacto con el código de país,
 Y debe mostrar el listado de sus mascotas vinculadas para su selección inmediata.
 ```
 
-#### Escenario 2: Búsqueda por coincidencia de primer nombre o primer apellido
+#### Escenario 2: Búsqueda exacta por número de RUC
 
 ```gherkin
-Dado que el Recepcionista se encuentra en el módulo de búsqueda de clientes
-Cuando ingresa al menos 2 caracteres del primer nombre o del primer apellido y presiona “Buscar”
-Entonces el sistema debe mostrar, la lista de todos los clientes cuyo nombre o apellido contenga el texto ingresado, sin distinguir mayúsculas ni tildes
-Y debe permitir visualizar las mascotas vinculadas al cliente seleccionado.
+Dado que el Recepcionista, Veterinario o Gerente se encuentra en el módulo de búsqueda de clientes,
+Cuando ingresa un número de RUC registrado y presiona el botón "Buscar",
+Entonces el sistema debe mostrar, en un tiempo máximo de respuesta de 3 segundos, únicamente la ficha del cliente coincidente, incluyendo su teléfono de contacto con el código de país,
+Y debe mostrar el listado de sus mascotas vinculadas para su selección inmediata.
 ```
 
-#### Escenario 3: Búsqueda sin resultados en el sistema
+#### Escenario 3: Búsqueda por coincidencia de primer nombre o primer apellido
 
 ```gherkin
-Dado que el Recepcionista se encuentra en el módulo de búsqueda de clientes
-Cuando ingresa un parámetro de búsqueda que no existe en la base de datos y presiona "Buscar"
-Entonces el sistema debe mostrar el mensaje "No se encontraron clientes registrados con el criterio ingresado"
+Dado que el Recepcionista, Veterinario o Gerente se encuentra en el módulo de búsqueda de clientes,
+Cuando ingresa al menos 2 caracteres del primer nombre o del primer apellido y presiona el botón "Buscar",
+Entonces el sistema debe mostrar la lista de todos los clientes cuyo primer nombre o primer apellido contenga el texto ingresado, sin distinguir entre mayúsculas, minúsculas ni tildes,
+Y debe permitir visualizar la ficha y las mascotas vinculadas al cliente seleccionado.
+```
+
+#### Escenario 4: Búsqueda sin resultados en el sistema
+
+```gherkin
+Dado que el Recepcionista, Veterinario o Gerente se encuentra en el módulo de búsqueda de clientes,
+Cuando ingresa un parámetro de búsqueda que no existe en la base de datos y presiona el botón "Buscar",
+Entonces el sistema debe mostrar el mensaje: "No se encontraron clientes registrados con el criterio ingresado",
 Y debe ofrecer la opción "Registrar nuevo cliente".
 ```
 
