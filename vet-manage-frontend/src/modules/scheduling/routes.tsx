@@ -1,6 +1,7 @@
 import { AppointmentModifyPage } from './appointments/modify/appointment-modify-page';
 import { AppointmentRegisterRoute } from './appointments/appointment-register-route';
 import { AppointmentsPage } from './appointments/appointments-page';
+import { ClinicalAttentionPage } from './appointments/clinical-attention-page';
 import type { ComponentType } from 'react';
 import { Route } from 'react-router-dom';
 import { RequirePermission } from '../auth/components/require-permission';
@@ -51,6 +52,7 @@ const SUBPAGES: { path: string; permission: string; Page: ComponentType }[] = [
   { path: 'rooms/:id/edit', permission: 'rooms:manage', Page: RoomEditPage },
   { path: 'appointments/new', permission: 'appointments:create', Page: AppointmentRegisterRoute },
   { path: 'appointments/:id/edit', permission: 'appointments:update', Page: AppointmentModifyPage },
+  { path: 'appointments/:id/clinical-attention', permission: 'consultations:create', Page: ClinicalAttentionPage },
 ];
 
 const routes = [

@@ -7,15 +7,16 @@ Interfaz de listado y actualización de razas en `BreedsPage` (Catálogos → Ra
 ## Requirements
 
 ### Requirement: Permission-gated edit action in BreedsPage
-`BreedsPage` SHALL display registered breeds with their associated species and show an `"Editar"` icon button with tooltip only when the authenticated user has the `breeds:update` permission.
+The breeds table SHALL display registered breeds with their associated species and status, and a `"Ver"` action that opens the breed detail panel. The panel SHALL show an `"Editar datos"` action only when the authenticated user has the `breeds:update` permission.
 
-#### Scenario: Edit button visible with breeds:update permission
-- **WHEN** a Veterinarian with `breeds:update` views `BreedsPage` with registered breeds
-- **THEN** each breed row displays its name, associated species, status badge and an `"Editar"` button
+#### Scenario: Edit action visible with breeds:update permission
+- **WHEN** a Veterinarian with `breeds:update` views the breeds table and opens a breed
+- **THEN** each row displays its name, associated species, status badge and `"Ver"`
+- **AND** the panel footer displays `"Editar datos"`
 
-#### Scenario: Edit button hidden without breeds:update permission
-- **WHEN** a user with `breeds:read` but without `breeds:update` views `BreedsPage`
-- **THEN** no `"Editar"` button is rendered
+#### Scenario: Edit action hidden without breeds:update permission
+- **WHEN** a user with `breeds:read` but without `breeds:update` opens the detail panel of a breed
+- **THEN** no `"Editar datos"` action is rendered
 
 ### Requirement: Edit breed modal with validation and cancel flow
 Clicking `"Editar"` SHALL open the modal prefilled with the selected breed's name, associated species and description, validate required name and species, allow empty description, discard changes on `"Cancelar"`, and show a success toast on save.

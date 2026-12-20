@@ -6,7 +6,6 @@ import { AUDIT_ACTIONS, AUDIT_MODULES } from '../../audit/audit.catalog.js';
 import { AuditService } from '../../audit/services/audit.service.js';
 import { RegisterProcedureDto } from '../dtos/register-procedure.dto.js';
 import { ProceduresRepository } from '../repositories/procedures.repository.js';
-import { ProcedureAgendaPublisher } from './procedure-agenda-publisher.service.js';
 
 const isUniqueViolation = (error: unknown) =>
   typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
@@ -17,7 +16,6 @@ export class RegisterProcedureService {
     private readonly proceduresRepository: ProceduresRepository,
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    private readonly procedureAgenda: ProcedureAgendaPublisher,
   ) {}
 
   async execute(dto: RegisterProcedureDto, actorId: string): Promise<Procedure> {
@@ -30,6 +28,14 @@ export class RegisterProcedureService {
     const procedureType = await this.proceduresRepository.findProcedureType(dto.procedureTypeId);
     if (!procedureType) throw ApiException.notFound('El tipo de procedimiento seleccionado no existe');
     if (!procedureType.isActive) throw ApiException.conflict('El tipo de procedimiento seleccionado está inactivo');
+
+    let servicioId: string | null = null;
+    if (dto.servicioId) {
+      const servicio = await this.proceduresRepository.findAgendaService(dto.servicioId);
+      if (!servicio) throw ApiException.notFound('El servicio seleccionado no existe');
+      if (!servicio.estado) throw ApiException.conflict('El servicio seleccionado está inactivo');
+      servicioId = servicio.id;
+    }
 
     const duplicateMessage = `Ya existe el procedimiento "${name}" para el tipo "${procedureType.name}"`;
     if (await this.proceduresRepository.findByNameInType(procedureType.id, name)) {
@@ -52,6 +58,7 @@ export class RegisterProcedureService {
         const created = await this.proceduresRepository.create(
           {
             procedureTypeId: procedureType.id,
+            servicioId,
             name,
             description: dto.description,
             basePrice: dto.basePrice,
@@ -61,7 +68,6 @@ export class RegisterProcedureService {
           },
           tx,
         );
-        await this.procedureAgenda.publish(tx, created);
         await this.audit.record(tx, {
           actorId,
           action: AUDIT_ACTIONS.register,

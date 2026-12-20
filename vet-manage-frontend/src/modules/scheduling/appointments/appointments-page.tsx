@@ -16,6 +16,7 @@ export function AppointmentsPage() {
   const canCancel = hasPermission('appointments:cancel');
   const canModify = hasPermission('appointments:update');
   const canRegister = hasPermission('appointments:create');
+  const canRegisterClinicalAttention = hasPermission('consultations:create');
 
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -175,6 +176,7 @@ export function AppointmentsPage() {
             appointments={filtered}
             canCancel={canCancel}
             canModify={canModify}
+            canAttend={canRegisterClinicalAttention}
             onCancel={setSelected}
           />
         )}

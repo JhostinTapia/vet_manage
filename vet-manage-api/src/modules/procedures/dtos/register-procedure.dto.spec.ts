@@ -56,4 +56,23 @@ describe('RegisterProcedureDto', () => {
 
     expect(errors.find((error) => error.property === 'description')).toBeDefined();
   });
+
+  it('accepts an optional UUID for servicioId and rejects invalid values', async () => {
+    const common = {
+      procedureTypeId: '5d5fd221-e0c6-40ea-9631-37bf509f7781',
+      name: 'Castración',
+      basePrice: 65,
+    };
+    const valid = await validate(plainToInstance(RegisterProcedureDto, {
+      ...common,
+      servicioId: 'bca0997f-d7be-4806-a305-6637af3dd113',
+    }));
+    const invalid = await validate(plainToInstance(RegisterProcedureDto, {
+      ...common,
+      servicioId: 'no-es-uuid',
+    }));
+
+    expect(valid.find((error) => error.property === 'servicioId')).toBeUndefined();
+    expect(invalid.find((error) => error.property === 'servicioId')).toBeDefined();
+  });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { SearchIcon, UserIcon } from '../../../common/components/icons';
+import { SearchIcon } from '../../../common/components/icons';
 import type { ClientOption } from '../types';
 
 interface ClientPickerProps {
@@ -10,11 +10,14 @@ interface ClientPickerProps {
   disabled?: boolean;
 }
 
-type SearchState = 'idle' | 'loading' | 'ready' | 'error';
+type SearchState = 'idle' | 'too-short' | 'loading' | 'ready' | 'error';
 
 const SEARCH_DELAY_MS = 300;
+const MIN_SEARCH_LENGTH = 2;
 
 const fullName = (client: ClientOption) => `${client.firstName} ${client.lastName}`;
+const clientInitials = (client: ClientOption) =>
+  `${client.firstName.trim()[0] ?? ''}${client.lastName.trim()[0] ?? ''}`.toUpperCase() || '?';
 
 // Buscador de clientes activos por nombre o cédula; solo muestra lo que devuelve la API.
 export function ClientPicker({ value, onChange, search, error, disabled = false }: ClientPickerProps) {
@@ -32,15 +35,22 @@ export function ClientPicker({ value, onChange, search, error, disabled = false 
     clearTimeout(timer.current);
     const request = ++lastRequest.current;
 
-    if (!next.trim()) {
+    const trimmed = next.trim();
+    if (!trimmed) {
       setOptions([]);
       setState('idle');
       return;
     }
 
+    if (trimmed.length < MIN_SEARCH_LENGTH) {
+      setOptions([]);
+      setState('too-short');
+      return;
+    }
+
     setState('loading');
     timer.current = setTimeout(() => {
-      search(next)
+      search(trimmed)
         .then((found) => {
           // Ignora respuestas de búsquedas anteriores que lleguen tarde.
           if (request !== lastRequest.current) return;
@@ -61,12 +71,17 @@ export function ClientPicker({ value, onChange, search, error, disabled = false 
       <div className="field">
         <span>Cliente <b>*</b></span>
         <div className="client-picker__selected">
-          <span className="client-picker__avatar"><UserIcon size={16} /></span>
+          <span className="client-picker__avatar" aria-hidden="true">{clientInitials(value)}</span>
           <span className="client-picker__text">
             <b>{fullName(value)}</b>
             <small>Cédula {value.identification}</small>
           </span>
-          <button type="button" className="create-link" onClick={() => choose(null)} disabled={disabled}>
+          <button
+            type="button"
+            className="vm-btn vm-btn--secondary vm-btn--sm"
+            onClick={() => choose(null)}
+            disabled={disabled}
+          >
             Cambiar
           </button>
         </div>
@@ -92,6 +107,7 @@ export function ClientPicker({ value, onChange, search, error, disabled = false 
           aria-invalid={Boolean(error)}
         />
       </div>
+      {state === 'too-short' && <small>Escribe al menos 2 caracteres para buscar</small>}
       {state === 'loading' && <small>Buscando clientes...</small>}
       {state === 'error' && <small className="field-error" role="alert">No se pudieron cargar los clientes</small>}
       {state === 'ready' && options.length === 0 && <small>No hay clientes activos que coincidan</small>}
@@ -100,7 +116,9 @@ export function ClientPicker({ value, onChange, search, error, disabled = false 
           {options.map((client) => (
             <li key={client.id} role="option" aria-selected={false}>
               <button type="button" onClick={() => choose(client)}>
-                <span className="client-picker__avatar"><UserIcon size={14} /></span>
+                <span className="client-picker__avatar client-picker__avatar--sm" aria-hidden="true">
+                  {clientInitials(client)}
+                </span>
                 <span className="client-picker__text">
                   <b>{fullName(client)}</b>
                   <small>Cédula {client.identification}</small>

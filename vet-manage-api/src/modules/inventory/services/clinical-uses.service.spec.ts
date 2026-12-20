@@ -234,7 +234,7 @@ describe('ClinicalUsesService (HU-07)', () => {
         fechaHora: new Date('2026-12-08T15:00:00.000Z'),
         paciente: { name: 'Luna' },
         veterinario: { person: { firstName: 'Valentina', lastName: 'Ruiz' } },
-        servicio: { procedure: { name: 'Sutura de herida' } },
+        servicio: { nombre: 'Cirugía menor', procedimientos: [{ id: 'proc-1' }] },
       },
     ]);
 
@@ -246,7 +246,7 @@ describe('ClinicalUsesService (HU-07)', () => {
         patientName: 'Luna',
         veterinarianName: 'Valentina Ruiz',
         kind: 'PROCEDURE',
-        procedureName: 'Sutura de herida',
+        procedureName: 'Cirugía menor',
         appointmentType: 'CIRUGIA',
       },
     ]);
@@ -298,7 +298,7 @@ describe('ClinicalUsesService (HU-07)', () => {
       id: appointmentId,
       numero: 7,
       paciente: { name: 'Luna' },
-      servicio: { procedure: { name: 'Sutura de herida' } },
+      servicio: { nombre: 'Cirugía menor', procedimientos: [{ id: 'proc-1' }] },
     });
     tx.product.findFirst.mockResolvedValueOnce({ id: 'product-1' }).mockResolvedValueOnce({ id: 'product-2' });
     tx.product.updateManyAndReturn.mockResolvedValueOnce([{ id: 'product-1', stock: 38 }]).mockResolvedValueOnce([{ id: 'product-2', stock: 36 }]);
@@ -319,7 +319,7 @@ describe('ClinicalUsesService (HU-07)', () => {
     expect(tx.inventoryMovement.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          reason: 'Uso clínico en el procedimiento Sutura de herida (cita N.º 7)',
+          reason: 'Uso clínico en el servicio Cirugía menor (cita N.º 7)',
         }),
       }),
     );

@@ -1,44 +1,471 @@
-/* Vacunaciones en la ficha del paciente (HU-21). */
-.patient-vaccinations { margin-top: 22px; padding-top: 18px; border-top: 1px solid #e5ebf0; }
-.patient-vaccinations__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.patient-vaccinations__header h4 { margin: 0; font-size: 15px; }
-.patient-vaccinations__empty { margin: 0; color: #7f8b98; font-size: 13px; }
-.patient-vaccinations__table td, .patient-vaccinations__table th { white-space: nowrap; font-size: 12px; }
-.patient-vaccinations__actions { white-space: nowrap; }
-.vaccination-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 1px solid #dce3ea; border-radius: 9px; color: #4b5a69; background: #fff; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease, box-shadow 140ms ease; }
-.vaccination-icon-btn:hover, .vaccination-icon-btn:focus-visible { outline: none; transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, .08); }
-.vaccination-icon-btn--edit { color: #2f5fd0; background: #f1f5ff; border-color: #c9d7fb; }
-.vaccination-icon-btn--edit:hover, .vaccination-icon-btn--edit:focus-visible { color: #224bb0; background: #e3ebff; border-color: #a9c0f7; }
-.vaccination-icon-btn:disabled, .vaccination-icon-btn--edit:disabled { color: #94a3b8; background: #f1f5f9; border-color: #e2e8f0; opacity: 0.65; cursor: not-allowed; pointer-events: none; transform: none; box-shadow: none; }
+/* Vacunaciones en la ficha del paciente (HU-21, HU-22, HU-23) — alineado al prototipo */
 
-.vaccination-form { margin-bottom: 16px; padding: 16px; border: 1px solid #dfe6ec; border-radius: 12px; background: #fafcff; }
-.vaccination-form__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-.vaccination-form__header div { display: grid; gap: 2px; }
-.vaccination-form__header span { color: #7f8b98; font-size: 12px; }
-.vaccination-form__weight { padding: 6px 12px; border-radius: 999px; color: #2f55c4 !important; background: #eaf0ff; font-size: 13px !important; font-weight: 700; }
-.vaccination-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
-.vaccination-form__wide { grid-column: 1 / -1; }
-.vaccination-form__pending { grid-column: 1 / -1; margin: -4px 0 2px; padding: 9px 12px; border: 1px dashed #f5c26b; border-radius: 9px; color: #9a6420; background: #fff7ea; font-size: 12px; font-weight: 600; }
-.vaccination-form__meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 12px; padding: 9px 12px; border-radius: 9px; color: #4a5866; background: #eef3f8; font-size: 12px; }
-.vaccination-form__actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.patient-vaccinations-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
 
-.vaccination-history { margin: 0 0 16px; padding: 14px 16px; border: 1px solid #dfe6ec; border-radius: 12px; background: #fff; }
-.vaccination-history h5 { margin: 0 0 10px; font-size: 13px; }
-.vaccination-history__list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
-.vaccination-history__list li { display: grid; gap: 3px; padding: 8px 10px; border-radius: 8px; background: #f6f9fc; }
-.vaccination-history__detail { color: #2c3a48; font-size: 12px; }
-.vaccination-history__list small { color: #7f8b98; font-size: 11px; }
+.patient-vaccinations__next-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 18px;
+  border-radius: 14px;
+  background: var(--color-vm-primary-50, #edf2ff);
+  color: var(--color-vm-ink, #1c2536);
+  font-size: 13.5px;
+}
 
-.vaccination-detail { margin: 0 0 16px; padding: 14px 16px; border: 1px solid #dfe6ec; border-radius: 12px; background: #fff; }
-.vaccination-detail__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.vaccination-detail__header h5 { margin: 0; font-size: 13px; }
-.vaccination-detail__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0 0 14px; }
-.vaccination-detail__fields div { min-width: 0; }
-.vaccination-detail__fields dt { color: #7f8b98; font-size: 11px; }
-.vaccination-detail__fields dd { margin: 2px 0 0; color: #2c3a48; font-size: 13px; overflow-wrap: anywhere; }
-.vaccination-detail__voided-note { margin: 0 0 14px; color: #9a6420; font-size: 12px; font-weight: 600; }
+.patient-vaccinations__next-banner svg {
+  color: var(--color-vm-primary-hover, #2f57c8);
+  flex: none;
+}
+
+.patient-vaccinations__next-banner strong {
+  font-weight: 700;
+}
+
+.patient-vaccinations {
+  overflow: hidden;
+}
+
+.patient-vaccinations__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--color-vm-border, #e6eaf2);
+}
+
+.patient-vaccinations__header h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--color-vm-ink, #1c2536);
+}
+
+.patient-vaccinations__subtitle {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+}
+
+.patient-vaccinations__empty {
+  margin: 0;
+  padding: 20px 22px;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+  font-size: 13px;
+}
+
+.patient-vaccinations__table td,
+.patient-vaccinations__table th {
+  white-space: nowrap;
+}
+
+.patient-vaccinations__row--voided td {
+  color: var(--color-vm-ink-muted, #5f6b7a);
+  background: var(--color-vm-surface-subtle, #f9fafd);
+}
+
+.patient-vaccinations__vaccine-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.patient-vaccinations__vaccine-cell strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-vm-ink, #1c2536);
+}
+
+.patient-vaccinations__vaccine-cell span {
+  font-size: 12px;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+}
+
+.patient-vaccinations__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.patient-vaccinations__panel-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+}
+
+/* Drawer de vacunación */
+.vaccination-panel.vm-panel {
+  width: min(520px, 100%);
+}
+
+.vaccination-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vaccination-form__patient-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--color-vm-surface-subtle, #f9fafd);
+  border: 1px solid var(--color-vm-border-subtle, #eef1f6);
+  font-size: 13px;
+  color: var(--color-vm-ink, #1c2536);
+}
+
+.vaccination-form__weight {
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: var(--color-vm-primary-hover, #2f57c8);
+  background: var(--color-vm-primary-50, #edf2ff);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.vaccination-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.vaccination-form__wide {
+  grid-column: 1 / -1;
+}
+
+.vaccination-form__label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-vm-ink-secondary, #4a5866);
+}
+
+.vaccination-form__optional {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+}
+
+.vaccination-form input,
+.vaccination-form select,
+.vaccination-form textarea {
+  font-weight: 400;
+}
+
+.vaccination-form__readonly-input {
+  background: var(--color-vm-surface-subtle, #f9fafd) !important;
+  color: var(--color-vm-ink-secondary, #4a5866) !important;
+}
+
+.vaccination-form__pending {
+  grid-column: 1 / -1;
+  margin: -4px 0 0;
+  padding: 9px 12px;
+  border: 1px dashed #e9c487;
+  border-radius: 10px;
+  color: #8b5a19;
+  background: #fff9ef;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.vaccination-form__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.vaccination-form__chip {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--color-vm-border-input, #d6dce6);
+  background: var(--color-vm-surface, #ffffff);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-vm-ink-secondary, #3a4756);
+  cursor: pointer;
+}
+
+.vaccination-form__chip:hover:not(:disabled) {
+  border-color: var(--color-vm-primary, #3d6ce9);
+  color: var(--color-vm-primary, #3d6ce9);
+  background: var(--color-vm-primary-50, #edf2ff);
+}
+
+.vaccination-form__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  color: var(--color-vm-ink-secondary, #4a5866);
+  background: var(--color-vm-surface-subtle, #f9fafd);
+  font-size: 12px;
+}
+
+.vaccination-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-vm-border-subtle, #eef1f6);
+}
+
+/* Detalle e historial dentro del SidePanel */
+.vaccination-panel__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--color-vm-primary-50, #edf2ff);
+  color: var(--color-vm-primary, #3d6ce9);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vaccination-panel__icon--voided {
+  background: var(--color-vm-surface-muted, #eef0f4);
+  color: var(--color-vm-ink-muted, #5f6b7a);
+}
+
+.vaccination-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 4px;
+}
+
+.vaccination-detail__metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.vaccination-detail__metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--color-vm-surface-subtle, #f9fafd);
+  border: 1px solid var(--color-vm-border-subtle, #eef1f6);
+}
+
+.vaccination-detail__metric--accent {
+  background: var(--color-vm-primary-50, #edf2ff);
+  border-color: var(--color-vm-primary-100, #dce7ff);
+}
+
+.vaccination-detail__metric-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+}
+
+.vaccination-detail__metric-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-vm-ink, #1c2536);
+}
+
+.vaccination-detail__metric--accent .vaccination-detail__metric-value {
+  color: var(--color-vm-primary-hover, #2f57c8);
+}
+
+.vaccination-detail__voided-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--color-vm-warning-bg, #fff4e5);
+  border: 1px solid #f4ddb6;
+}
+
+.vaccination-detail__voided-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--color-vm-warning-ink, #96600f);
+}
+
+.vaccination-detail__voided-head svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.vaccination-detail__voided-note {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--color-vm-warning-ink, #96600f);
+}
+
+.vaccination-detail__voided-meta {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid #f3dcba;
+  font-size: 12.5px;
+}
+
+.vaccination-detail__voided-meta > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.vaccination-detail__voided-meta dt {
+  color: #8c5a12;
+  font-weight: 500;
+}
+
+.vaccination-detail__voided-meta dd {
+  margin: 0;
+  color: var(--color-vm-ink, #1c2536);
+  font-weight: 400;
+}
+
+.vaccination-detail__section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vaccination-detail__section-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-vm-ink-muted, #6b7787);
+}
+
+.vaccination-detail__list {
+  margin: 0;
+}
+
+.vaccination-detail__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-vm-border-subtle, #eef1f6);
+}
+
+.vaccination-detail__row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.vaccination-detail__row-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--color-vm-primary-50, #edf2ff);
+  color: var(--color-vm-primary, #3d6ce9);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.vaccination-detail__row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vaccination-detail__row-copy dt {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+}
+
+.vaccination-detail__row-copy dd {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--color-vm-ink, #1c2536);
+  overflow-wrap: anywhere;
+}
+
+.vaccination-detail__obs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: var(--color-vm-surface-subtle, #f9fafd);
+}
+
+.vaccination-detail__obs p {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--color-vm-ink, #1c2536);
+}
+
+.vaccination-history {
+  padding: 4px 0;
+}
+
+.vaccination-history h5 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vaccination-history__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vaccination-history__list li {
+  display: grid;
+  gap: 4px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--color-vm-border, #e6eaf2);
+  background: var(--color-vm-surface, #ffffff);
+}
+
+.vaccination-history__detail {
+  color: var(--color-vm-ink, #1c2536);
+  font-size: 13px;
+}
+
+.vaccination-history__list small {
+  color: var(--color-vm-ink-muted, #5f6b7a);
+  font-size: 11.5px;
+}
 
 @media (max-width: 640px) {
-  .vaccination-form__grid { grid-template-columns: 1fr; }
-  .vaccination-detail__fields { grid-template-columns: 1fr; }
+  .vaccination-form__grid,
+  .vaccination-detail__metrics {
+    grid-template-columns: 1fr;
+  }
 }

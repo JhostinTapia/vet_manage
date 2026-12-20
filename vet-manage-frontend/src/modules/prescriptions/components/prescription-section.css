@@ -1,0 +1,473 @@
+/* Receta médica tipo talonario (PrescriptionSection) + Modal de medicamento (MedicationDialog) — fiel al prototipo */
+
+.rx-pad {
+  background: var(--color-vm-surface, #ffffff);
+  border: 1px solid #e7ebf3;
+  border-radius: 22px;
+  box-shadow: 0 1px 2px rgba(28, 37, 54, 0.03), 0 10px 30px rgba(61, 108, 233, 0.05);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.rx-pad__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  background: linear-gradient(180deg, #f2f6ff 0%, #ffffff 100%);
+  border-bottom: 1px solid #e7ebf3;
+}
+
+.rx-pad__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.rx-pad__badge {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 12px;
+  background: #3d6ce9;
+  color: #ffffff;
+  font: italic 800 17px Georgia, 'Times New Roman', serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rx-pad__title-copy {
+  min-width: 0;
+}
+
+.rx-pad__title-copy h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--color-vm-ink, #1c2536);
+}
+
+.rx-pad__meta {
+  margin: 2px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 400;
+  color: #6b7787;
+}
+
+.rx-pad__body {
+  padding: 14px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rx-pad__state,
+.rx-pad__empty {
+  margin: 0;
+  font-size: 13px;
+  color: #6b7787;
+}
+
+.rx-pad__notice {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f7f9fc;
+  color: #4a5866;
+  font-size: 12.5px;
+}
+
+.rx-pad__error {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff0f0;
+  color: #c2414b;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.rx-pad__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rx-med-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid #e7ebf3;
+  background: #ffffff;
+}
+
+.rx-med-card__pill {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rx-med-card__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rx-med-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.rx-med-card__top strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1c2536;
+}
+
+.rx-med-card__sub {
+  font-size: 13px;
+  font-weight: 400;
+  color: #6b7787;
+}
+
+.rx-med-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rx-med-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: #f3f6fc;
+  color: #2a3546;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rx-med-tag svg {
+  color: #3d6ce9;
+  flex: none;
+}
+
+.rx-med-tag--route {
+  background: #f7f8fb;
+  color: #5f6b7a;
+  font-weight: 500;
+}
+
+.rx-med-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: none;
+}
+
+.rx-med-card__btn {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #8a94a3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.rx-med-card__btn:hover {
+  background: #f1f4fa;
+  color: #1c2536;
+}
+
+.rx-med-card__btn--danger:hover {
+  background: #fff0f0;
+  color: #c2414b;
+}
+
+.rx-pad__add-btn {
+  width: 100%;
+  min-height: 46px;
+  border: 1.5px dashed #cfd8ea;
+  border-radius: 14px;
+  background: #fafbff;
+  color: #3d6ce9;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.rx-pad__add-btn:hover {
+  background: #f1f5ff;
+  border-color: #9db4f5;
+}
+
+.rx-pad__notes-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rx-field-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2a3546;
+}
+
+.rx-textarea-wrap {
+  position: relative;
+}
+
+.rx-textarea-wrap textarea {
+  width: 100%;
+  background: #fbfcfe;
+  border-color: #dfe4ee;
+  border-radius: 12px;
+  padding: 12px 14px 28px;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.rx-textarea-wrap textarea:focus {
+  background: #ffffff;
+}
+
+.rx-textarea-counter {
+  position: absolute;
+  right: 12px;
+  bottom: 9px;
+  font-size: 12px;
+  color: #a0a9b7;
+  pointer-events: none;
+}
+
+.rx-textarea-counter.is-error {
+  color: #c2414b;
+  font-weight: 600;
+}
+
+.rx-pad__notes-readonly {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rx-ro-box {
+  background: #f7f9fc;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: #1c2536;
+}
+
+.rx-pad__unsaved-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff4e5;
+  color: #96600f;
+  font-size: 12px;
+}
+
+.rx-pad__unsaved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.rx-pad__discard-link {
+  border: 0;
+  background: transparent;
+  color: #96600f;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.rx-pad__actions {
+  display: flex;
+  gap: 10px;
+}
+
+.rx-pad__actions > button {
+  flex: 1;
+}
+
+/* Modal de medicamento (MedicationDialog) — compacto y alineado al prototipo */
+.rx-med-dialog.vm-dialog {
+  width: min(520px, 100%);
+  max-width: 520px;
+  padding: 0;
+  border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(20, 28, 44, 0.22);
+  overflow: hidden;
+}
+
+.rx-med-dialog__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 22px 0;
+}
+
+.rx-med-dialog__rx {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 10px;
+  background: #edf2ff;
+  color: #3d6ce9;
+  font: italic 800 14px Georgia, serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rx-med-dialog__header h2 {
+  margin: 0;
+  flex: 1;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #1c2536;
+}
+
+.rx-med-dialog__close {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #8a94a3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.rx-med-dialog__close:hover {
+  background: #f1f4fa;
+  color: #1c2536;
+}
+
+.rx-med-dialog__form {
+  display: flex;
+  flex-direction: column;
+}
+
+.rx-med-dialog__grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px 22px 18px;
+  align-items: start;
+}
+
+.rx-med-dialog__grid input,
+.rx-med-dialog__grid select {
+  height: 38px;
+  border: 1px solid #dfe4ee;
+  border-radius: 10px;
+  background: #fbfcfe;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: #1c2536;
+}
+
+.rx-med-dialog__grid input:focus,
+.rx-med-dialog__grid select:focus {
+  background: #ffffff;
+}
+
+.rx-col-4 {
+  grid-column: span 4;
+}
+
+.rx-col-6 {
+  grid-column: span 6;
+}
+
+.rx-col-8 {
+  grid-column: span 8;
+}
+
+.rx-dose-inline {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.rx-dose-input {
+  width: 72px !important;
+  flex: none;
+  text-align: center;
+}
+
+.rx-dose-inline select {
+  flex: 1;
+  min-width: 0;
+}
+
+.rx-med-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 22px;
+  border-top: 1px solid #eef1f6;
+}
+
+@media (max-width: 560px) {
+  .rx-col-4,
+  .rx-col-6,
+  .rx-col-8 {
+    grid-column: span 12;
+  }
+}

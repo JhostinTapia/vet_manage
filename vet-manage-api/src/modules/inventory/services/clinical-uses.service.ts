@@ -53,7 +53,10 @@ const consultationWhere: Prisma.CitaWhereInput = {
 const clinicalActWhere: Prisma.CitaWhereInput = {
   estado: 'EN_CURSO',
   paciente: { status: 'ACTIVE', client: { status: 'ACTIVE' } },
-  OR: [{ tipo: 'CONSULTA' }, { servicio: { is: { procedureId: { not: null } } } }],
+  OR: [
+    { tipo: 'CONSULTA' },
+    { servicio: { is: { procedimientos: { some: { isActive: true } } } } },
+  ],
 };
 
 @Injectable()
@@ -75,21 +78,29 @@ export class ClinicalUsesService {
         fechaHora: true,
         paciente: { select: { name: true } },
         veterinario: { select: { person: personName } },
-        servicio: { select: { procedure: { select: { name: true } } } },
+        servicio: {
+          select: {
+            nombre: true,
+            procedimientos: { where: { isActive: true }, select: { id: true }, take: 1 },
+          },
+        },
       },
       orderBy: [{ fechaHora: 'desc' }, { numero: 'desc' }],
     });
 
-    return appointments.map(({ id, numero, tipo, fechaHora, paciente, veterinario, servicio }) => ({
-      id,
-      number: numero,
-      date: fechaHora.toISOString(),
-      patientName: paciente.name,
-      veterinarianName: `${veterinario.person.firstName} ${veterinario.person.lastName}`,
-      kind: servicio?.procedure ? ('PROCEDURE' as const) : ('CONSULTATION' as const),
-      procedureName: servicio?.procedure?.name ?? null,
-      appointmentType: tipo,
-    }));
+    return appointments.map(({ id, numero, tipo, fechaHora, paciente, veterinario, servicio }) => {
+      const hasProcedure = (servicio?.procedimientos?.length ?? 0) > 0;
+      return {
+        id,
+        number: numero,
+        date: fechaHora.toISOString(),
+        patientName: paciente.name,
+        veterinarianName: `${veterinario.person.firstName} ${veterinario.person.lastName}`,
+        kind: hasProcedure ? ('PROCEDURE' as const) : ('CONSULTATION' as const),
+        procedureName: hasProcedure ? (servicio?.nombre ?? null) : null,
+        appointmentType: tipo,
+      };
+    });
   }
 
   async listAvailableSupplies() {
@@ -237,7 +248,12 @@ export class ClinicalUsesService {
               id: true,
               numero: true,
               paciente: { select: { name: true } },
-              servicio: { select: { procedure: { select: { name: true } } } },
+              servicio: {
+                select: {
+                  nombre: true,
+                  procedimientos: { where: { isActive: true }, select: { id: true }, take: 1 },
+                },
+              },
             },
           });
           if (!appointment) {
@@ -278,7 +294,10 @@ export class ClinicalUsesService {
                 quantity: item.quantity,
                 stockBefore: batch.availableQuantity + item.quantity,
                 stockAfter: batch.availableQuantity,
-                reason: appointment.servicio?.procedure ? `Uso clínico en el procedimiento ${appointment.servicio.procedure.name} (cita N.º ${appointment.numero})` : `Uso clínico en la consulta N.º ${appointment.numero}`,
+                reason:
+                  (appointment.servicio?.procedimientos?.length ?? 0) > 0
+                    ? `Uso clínico en el servicio ${appointment.servicio!.nombre} (cita N.º ${appointment.numero})`
+                    : `Uso clínico en la consulta N.º ${appointment.numero}`,
                 userId,
                 appointmentId,
               },

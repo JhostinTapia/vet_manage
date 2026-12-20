@@ -5,6 +5,7 @@ import { PrismaService } from '../../../infrastructure/database/prisma/prisma.se
 
 const procedureInclude = {
   procedureType: { select: { id: true, name: true } },
+  servicio: { select: { id: true, nombre: true, duracionMaximaMin: true } },
   supplies: {
     include: {
       product: { select: { id: true, code: true, name: true } },
@@ -27,6 +28,21 @@ export class ProceduresRepository {
     return this.prisma.procedureType.findUnique({ where: { id } });
   }
 
+  findAgendaService(id: string) {
+    return this.prisma.servicio.findUnique({
+      where: { id },
+      select: { id: true, nombre: true, duracionMaximaMin: true, estado: true },
+    });
+  }
+
+  findActiveAgendaServices() {
+    return this.prisma.servicio.findMany({
+      where: { estado: true },
+      select: { id: true, nombre: true, duracionMaximaMin: true },
+      orderBy: [{ nombre: 'asc' }],
+    });
+  }
+
   async findByNameInType(procedureTypeId: string, name: string): Promise<Procedure | null> {
     const normalizedTarget = normalizeProcedureName(name);
     const procedures = await this.prisma.procedure.findMany({
@@ -43,8 +59,9 @@ export class ProceduresRepository {
     });
   }
 
-  findAll() {
+  findAll(servicioId?: string) {
     return this.prisma.procedure.findMany({
+      where: servicioId ? { servicioId } : undefined,
       include: procedureInclude,
       orderBy: [{ name: 'asc' }],
     });
@@ -61,6 +78,7 @@ export class ProceduresRepository {
   create(
     input: {
       procedureTypeId: string;
+      servicioId?: string | null;
       name: string;
       description?: string;
       basePrice: number;
@@ -73,6 +91,7 @@ export class ProceduresRepository {
     return tx.procedure.create({
       data: {
         procedureTypeId: input.procedureTypeId,
+        servicioId: input.servicioId ?? null,
         name: input.name.trim(),
         description: input.description?.trim() || null,
         basePrice: new Prisma.Decimal(input.basePrice.toFixed(2)),
