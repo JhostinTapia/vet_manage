@@ -5,19 +5,21 @@ type ClientFieldProps = {
   required?: boolean;
   hint?: string;
   error?: string;
-  icon: ReactNode;
   className?: string;
   children: ReactNode;
 };
 
-// Campo de los formularios de clientes (registro HU-01 y edición HU-02): etiqueta, icono, ayuda y error.
-export function ClientField({ label, required, hint, error, icon, className = '', children }: ClientFieldProps) {
+// Campo de los formularios de clientes (registro HU-01 y edición HU-02): etiqueta, ayuda y error.
+export function ClientField({ label, required, hint, error, className = '', children }: ClientFieldProps) {
   return (
-    <label className={`field ${className}`}>
-      <span>{label}{required && <b> *</b>}</span>
-      <span className="input-icon">{icon}{children}</span>
-      {hint && !error && <small>{hint}</small>}
-      {error && <small className="field-error">{error}</small>}
+    <label className={`vm-field ${className}`.trim()}>
+      <span className="vm-field__label">
+        {label}
+        {required && <b className="vm-field__required"> *</b>}
+      </span>
+      {children}
+      {hint && !error && <small className="vm-field__hint">{hint}</small>}
+      {error && <small className="vm-field__error">{error}</small>}
     </label>
   );
 }

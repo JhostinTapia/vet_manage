@@ -115,3 +115,17 @@ describe('patientApi.inactivatePatient', () => {
     expect(patchJson).toHaveBeenCalledWith('/pets/p1/inactivate', {});
   });
 });
+
+describe('patientApi.findById', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('llama GET /pets/:patientId', async () => {
+    const item = { id: 'p1', code: 'PAC-000001', name: 'Luna' };
+    vi.mocked(getJson).mockResolvedValue(item);
+
+    await expect(patientApi.findById('p1')).resolves.toEqual(item);
+    expect(getJson).toHaveBeenCalledWith('/pets/p1');
+  });
+});

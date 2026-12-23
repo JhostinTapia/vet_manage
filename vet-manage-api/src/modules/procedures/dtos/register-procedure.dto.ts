@@ -29,6 +29,10 @@ export class RegisterProcedureDto {
   @IsUUID('4', { message: 'El tipo de procedimiento seleccionado no es válido' })
   procedureTypeId!: string;
 
+  @IsOptional()
+  @IsUUID('4', { message: 'El servicio seleccionado no es válido' })
+  servicioId?: string | null;
+
   @IsString({ message: 'El nombre debe ser una cadena de texto' })
   @IsNotEmpty({ message: 'El nombre del procedimiento es obligatorio' })
   @MaxLength(150, { message: 'El nombre no puede exceder los 150 caracteres' })

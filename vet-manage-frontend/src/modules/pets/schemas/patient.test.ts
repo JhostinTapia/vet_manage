@@ -10,6 +10,7 @@ import {
   toPatientEditInput,
   validatePatientChanges,
   validatePatientDraft,
+  validatePatientField,
 } from './patient';
 import type { PatientFormInput } from './patient';
 
@@ -73,7 +74,10 @@ describe('validatePatientDraft', () => {
 
   it.each([
     [{ weightKg: '0' }, { weightKg: PATIENT_FORM_MESSAGES.invalidWeight }],
+    [{ weightKg: '0.00' }, { weightKg: PATIENT_FORM_MESSAGES.invalidWeight }],
+    [{ weightKg: '0.01' }, { weightKg: PATIENT_FORM_MESSAGES.weightTooSmall }],
     [{ heightCm: '-2' }, { heightCm: PATIENT_FORM_MESSAGES.invalidHeight }],
+    [{ heightCm: '0.5' }, { heightCm: PATIENT_FORM_MESSAGES.heightTooSmall }],
     [{ weightKg: 'abc', heightCm: '1.2.3' },
       { weightKg: PATIENT_FORM_MESSAGES.invalidWeight, heightCm: PATIENT_FORM_MESSAGES.invalidHeight }],
   ])('rechaza medidas inválidas %j con un mensaje propio por campo', (override, errors) => {
@@ -81,6 +85,16 @@ describe('validatePatientDraft', () => {
 
     expect(result.errors).toEqual(errors);
     expect(result.message).toBe(Object.values(errors)[0]);
+  });
+
+  it('valida campos individuales al salir del input (validatePatientField)', () => {
+    expect(validatePatientField('weightKg', '0', today)).toBe(PATIENT_FORM_MESSAGES.invalidWeight);
+    expect(validatePatientField('weightKg', '0.02', today)).toBe(PATIENT_FORM_MESSAGES.weightTooSmall);
+    expect(validatePatientField('weightKg', '0.05', today)).toBeUndefined();
+    expect(validatePatientField('heightCm', '0.5', today)).toBe(PATIENT_FORM_MESSAGES.heightTooSmall);
+    expect(validatePatientField('heightCm', '1', today)).toBeUndefined();
+    expect(validatePatientField('name', 'Luna@@', today)).toBe(PATIENT_FORM_MESSAGES.invalidNameCharacters);
+    expect(validatePatientField('color', '', today)).toBeUndefined();
   });
 
   it('marca a la vez todos los campos con reglas incumplidas, cada uno con su mensaje', () => {

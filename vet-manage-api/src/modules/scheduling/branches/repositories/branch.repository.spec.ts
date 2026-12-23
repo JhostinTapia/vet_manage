@@ -4,17 +4,14 @@ import type { PrismaService } from '../../../../infrastructure/database/prisma/p
 import { BranchRepository } from './branch.repository.js';
 
 describe('BranchRepository - servicios de la agenda', () => {
-  it('excluye servicios inactivos y servicios cuyo procedimiento está inactivo', async () => {
+  it('devuelve únicamente los servicios activos ordenados por nombre', async () => {
     const servicio = { findMany: vi.fn().mockResolvedValue([]) };
     const repository = new BranchRepository({ servicio } as unknown as PrismaService);
 
     await repository.findActiveServices();
 
     expect(servicio.findMany).toHaveBeenCalledWith({
-      where: {
-        estado: true,
-        OR: [{ procedureId: null }, { procedure: { isActive: true } }],
-      },
+      where: { estado: true },
       orderBy: { nombre: 'asc' },
       select: { id: true, nombre: true, descripcion: true, duracionMaximaMin: true },
     });

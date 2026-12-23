@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, Req } from '@nestjs/common';
 import { ApiException } from '../../../common/errors/api-exception.js';
 import { success } from '../../../common/errors/api-response.js';
 import { RequirePermissions } from '../../identity/decorators/require-permissions.decorator.js';
@@ -17,10 +17,19 @@ export class ProceduresController {
     private readonly changeProcedureStatusService: ChangeProcedureStatusService,
   ) {}
 
+  @Get('agenda-services')
+  @RequirePermissions('procedures:read')
+  async listAgendaServices() {
+    return success(
+      await this.proceduresRepository.findActiveAgendaServices(),
+      'Servicios de agenda consultados correctamente',
+    );
+  }
+
   @Get()
   @RequirePermissions('procedures:read')
-  async listProcedures() {
-    return success(await this.proceduresRepository.findAll(), 'Procedimientos consultados correctamente');
+  async listProcedures(@Query('servicioId', new ParseUUIDPipe({ optional: true })) servicioId?: string) {
+    return success(await this.proceduresRepository.findAll(servicioId), 'Procedimientos consultados correctamente');
   }
 
   @Post()

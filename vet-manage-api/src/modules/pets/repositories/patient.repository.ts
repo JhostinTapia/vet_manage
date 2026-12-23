@@ -142,6 +142,13 @@ export class PatientRepository {
     });
   }
 
+  findRecordById(id: string): Promise<PatientSearchRecord | null> {
+    return this.prisma.patient.findUnique({
+      where: { id },
+      select: patientRecordSelect,
+    });
+  }
+
   findForStatusChange(id: string, tx?: Prisma.TransactionClient) {
     return (tx ?? this.prisma).patient.findUnique({
       where: { id },

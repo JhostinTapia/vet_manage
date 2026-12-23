@@ -119,8 +119,8 @@ Entonces el sistema no permite procesar la solicitud, manteniendo la opción des
 
 ```gherkin
 Dado que el Administrador / Técnico Veterinario está en el formulario de creación de catálogo,
-Cuando selecciona un "Tipo de Procedimiento" existente (ej. "Cirugía"), ingresa el nombre (ej. "Castración Felina"), descripción, precio base, requisitos previos (ej. "Ayuno de 8 horas"), la indicación de si requiere hospitalización ("Sí/No") y asigna la lista de insumos indispensables,
-Entonces el sistema guarda el procedimiento en el catálogo y muestra un mensaje de confirmación.
+Cuando selecciona un "Tipo de Procedimiento" existente (ej. "Cirugía"), ingresa el nombre (ej. "Castración Felina"), descripción, opcionalmente el servicio de agenda en "Se agenda como" (ej. "Cirugía"), precio base, requisitos previos (ej. "Ayuno de 8 horas"), la indicación de si requiere hospitalización ("Sí/No") y asigna la lista de insumos indispensables,
+Entonces el sistema guarda el procedimiento en el catálogo (sin crear ni modificar servicios ni tarifas de la agenda) y muestra un mensaje de confirmación.
 ```
 
 #### Escenario 2: Validación de campos obligatorios y precio
@@ -192,6 +192,8 @@ Dado que un procedimiento del catálogo tiene citas médicas o intervenciones pr
 Cuando el Administrador / Técnico Veterinario intenta dar de baja el procedimiento del catálogo,
 Entonces el sistema impide la inactivación y muestra un mensaje advirtiendo que existen programaciones pendientes que deben cancelarse o reasignarse previamente.
 ```
+
+> **Nota de alcance:** El bloqueo de agendamiento (Escenario 2) y el impedimento de inactivación por citas futuras (Escenario 4) se aplican cuando exista la relación `ProcedimientoClinico` «programadoEn» `Cita` (HU-41). Mientras la cita únicamente registre el servicio general de la agenda, inactivar un procedimiento bloquea su selección en el catálogo sin alterar el estado del servicio de agenda.
 
 ---
 

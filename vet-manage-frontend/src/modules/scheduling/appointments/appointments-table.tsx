@@ -6,6 +6,7 @@ type AppointmentsTableProps = {
   appointments: Appointment[];
   canCancel: boolean;
   canModify?: boolean;
+  canAttend?: boolean;
   onCancel: (appointment: Appointment) => void;
 };
 
@@ -13,14 +14,20 @@ const MODIFIABLE = new Set(['PROGRAMADA', 'CONFIRMADA']);
 
 // Las Confirmadas también muestran Cancelar: si tienen pago, la API pide la autorización del Administrador o Gerente.
 const CANCELLABLE = new Set(['PROGRAMADA', 'CONFIRMADA']);
+const ATTENDABLE = new Set(['CONFIRMADA', 'EN_CURSO']);
+
+function canAttendAppointment(appointment: Appointment) {
+  return ATTENDABLE.has(appointment.estado) && (appointment.pacienteEstado ?? 'ACTIVE') === 'ACTIVE';
+}
 
 export function AppointmentsTable({
   appointments,
   canCancel,
   canModify = false,
+  canAttend = false,
   onCancel,
 }: AppointmentsTableProps) {
-  const showActions = canCancel || canModify;
+  const showActions = canCancel || canModify || canAttend;
 
   return (
     <div className="product-table-wrap">
@@ -67,6 +74,15 @@ export function AppointmentsTable({
               {showActions && (
                 <td>
                   <div className="appointment-actions">
+                    {canAttend && canAttendAppointment(appointment) && (
+                      <Link
+                        className="button button--primary appointment-action"
+                        to={`/appointments/appointments/${appointment.id}/clinical-attention`}
+                        aria-label={`Atender cita ${appointment.numero}`}
+                      >
+                        Atender
+                      </Link>
+                    )}
                     {canModify && MODIFIABLE.has(appointment.estado) && (
                       <Link
                         className="button button--secondary appointment-action"
@@ -86,7 +102,8 @@ export function AppointmentsTable({
                         Cancelar
                       </button>
                     )}
-                    {!(canModify && MODIFIABLE.has(appointment.estado)) &&
+                    {!(canAttend && canAttendAppointment(appointment)) &&
+                      !(canModify && MODIFIABLE.has(appointment.estado)) &&
                       !(canCancel && CANCELLABLE.has(appointment.estado)) && <span className="appointment-actions__empty">—</span>}
                   </div>
                 </td>

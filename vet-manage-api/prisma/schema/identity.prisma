@@ -55,6 +55,7 @@ model Client {
   person        Person    @relation(fields: [personId], references: [id], onDelete: Restrict)
   deactivatedBy User?     @relation("ClientDeactivatedBy", fields: [deactivatedById], references: [id], onDelete: Restrict)
   patients      Patient[]
+  clinicalAttentions ClinicalAttention[]
 
   @@index([status])
   @@map("clients")
@@ -89,6 +90,9 @@ model User {
   deactivatedPatients Patient[]   @relation("PatientDeactivatedBy")
   clinicalHistoriesCreated ClinicalHistory[] @relation("ClinicalHistoryCreatedBy")
   clinicalHistoryCorrectionsCreated ClinicalHistoryCorrection[] @relation("ClinicalHistoryCorrectionCreatedBy")
+  clinicalAttentionsCreated ClinicalAttention[] @relation("ClinicalAttentionCreatedBy")
+  prescriptionsCreated Prescription[] @relation("PrescriptionCreatedBy")
+  prescriptionsUpdated Prescription[] @relation("PrescriptionUpdatedBy")
 
   // agendamiento de Citas
   horariosBase            HorarioBase[]    @relation("HorarioBaseVeterinario")

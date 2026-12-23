@@ -12,6 +12,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { PetsModule } from './modules/pets/pets.module.js';
 import { ProcedureTypesModule } from './modules/procedure-types/procedure-types.module.js';
 import { ProceduresModule } from './modules/procedures/procedures.module.js';
+import { PrescriptionsModule } from './modules/prescriptions/prescriptions.module.js';
 import { SchedulingModule } from './modules/scheduling/scheduling.module.js';
 import { SuppliersModule } from './modules/suppliers/suppliers.module.js';
 import { PurchaseOrdersModule } from './modules/purchase-orders/purchase-orders.module.js';
@@ -43,6 +44,7 @@ import { RedisModule } from './infrastructure/redis/redis.module.js';
     VaccinationsModule,
     ProcedureTypesModule,
     ProceduresModule,
+    PrescriptionsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

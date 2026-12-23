@@ -34,6 +34,9 @@ export const patientApi = {
     params.set('pageSize', String(query.pageSize ?? 20));
     return getJson<PatientSearchResponse>(`/pets?${params.toString()}`);
   },
+  findById(patientId: string) {
+    return getJson<PatientSearchItem>(`/pets/${patientId}`);
+  },
   inactivatePatient(patientId: string) {
     return patchJson<{ id: string; status: 'INACTIVE' }, Record<string, never>>(`/pets/${patientId}/inactivate`, {});
   },

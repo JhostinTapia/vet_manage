@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../infrastructure/database/prisma/prisma.module.js';
+import { AuditModule } from '../audit/audit.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { InventoryController } from './inventory.controller.js';
 import { InventoryService } from './services/inventory.service.js';
@@ -15,7 +16,7 @@ import { PromotionsController } from './promotions.controller.js';
 import { PromotionsService } from './services/promotions.service.js';
 
 @Module({
-  imports: [PrismaModule, IdentityModule],
+  imports: [PrismaModule, IdentityModule, AuditModule],
   controllers: [InventoryController, SalesController, SaleReturnsController, InventoryMovementsController, PromotionsController, ClinicalUsesController],
   providers: [InventoryService, SalesService, SaleReturnsService, InventoryMovementsService, PromotionsService, ClinicalUsesService],
 })

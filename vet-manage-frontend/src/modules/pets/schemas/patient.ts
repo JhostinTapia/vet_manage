@@ -8,13 +8,17 @@ export const PATIENT_FORM_MESSAGES = {
   futureBirthDate: 'La fecha de nacimiento no puede ser posterior a la fecha actual',
   invalidWeight: 'El peso debe ser un número mayor que cero',
   invalidHeight: 'La talla debe ser un número mayor que cero',
+  weightTooSmall: 'El peso mínimo permitido es 0.05 kg',
+  heightTooSmall: 'La talla mínima permitida es 1 cm',
   weightTooLarge: 'El peso no puede superar 1500 kg',
   heightTooLarge: 'La talla no puede superar 300 cm',
   invalidNameCharacters: 'El nombre solo admite letras, números, espacios, puntos, guiones y apóstrofos',
   invalidColorCharacters: 'El color solo admite letras, espacios, comas, guiones y barras',
 } as const;
 
+export const PATIENT_WEIGHT_MIN_KG = 0.05;
 export const PATIENT_WEIGHT_MAX_KG = 1500;
+export const PATIENT_HEIGHT_MIN_CM = 1;
 export const PATIENT_HEIGHT_MAX_CM = 300;
 export const MAX_PATIENT_AGE_YEARS = 50;
 
@@ -125,8 +129,10 @@ function rulesError(input: RuleFields, today: Date): RulesResult {
   const weightKg = parseMeasure(input.weightKg);
   const heightCm = parseMeasure(input.heightCm);
   if (!(weightKg > 0)) errors.weightKg = PATIENT_FORM_MESSAGES.invalidWeight;
+  else if (weightKg < PATIENT_WEIGHT_MIN_KG) errors.weightKg = PATIENT_FORM_MESSAGES.weightTooSmall;
   else if (weightKg > PATIENT_WEIGHT_MAX_KG) errors.weightKg = PATIENT_FORM_MESSAGES.weightTooLarge;
   if (!(heightCm > 0)) errors.heightCm = PATIENT_FORM_MESSAGES.invalidHeight;
+  else if (heightCm < PATIENT_HEIGHT_MIN_CM) errors.heightCm = PATIENT_FORM_MESSAGES.heightTooSmall;
   else if (heightCm > PATIENT_HEIGHT_MAX_CM) errors.heightCm = PATIENT_FORM_MESSAGES.heightTooLarge;
 
   if (!NAME_PATTERN.test(input.name.trim())) errors.name = PATIENT_FORM_MESSAGES.invalidNameCharacters;
@@ -137,6 +143,38 @@ function rulesError(input: RuleFields, today: Date): RulesResult {
   return first ? { ok: false, errors, message: errors[first]! } : { ok: true, weightKg, heightCm };
 }
 
+export function validatePatientField(field: PatientField, value: string, today: Date = new Date()): string | undefined {
+  const trimmed = value.trim();
+  if (field === 'clientId') return trimmed ? undefined : PATIENT_FORM_MESSAGES.clientRequired;
+  if (field === 'color') {
+    if (!trimmed) return undefined;
+    return COLOR_PATTERN.test(trimmed) ? undefined : PATIENT_FORM_MESSAGES.invalidColorCharacters;
+  }
+  if (!trimmed) return 'Campo obligatorio';
+
+  if (field === 'name') {
+    return NAME_PATTERN.test(trimmed) ? undefined : PATIENT_FORM_MESSAGES.invalidNameCharacters;
+  }
+  if (field === 'birthDate') {
+    return birthDateError(trimmed, today) ?? undefined;
+  }
+  if (field === 'weightKg') {
+    const weightKg = parseMeasure(trimmed);
+    if (!(weightKg > 0)) return PATIENT_FORM_MESSAGES.invalidWeight;
+    if (weightKg < PATIENT_WEIGHT_MIN_KG) return PATIENT_FORM_MESSAGES.weightTooSmall;
+    if (weightKg > PATIENT_WEIGHT_MAX_KG) return PATIENT_FORM_MESSAGES.weightTooLarge;
+    return undefined;
+  }
+  if (field === 'heightCm') {
+    const heightCm = parseMeasure(trimmed);
+    if (!(heightCm > 0)) return PATIENT_FORM_MESSAGES.invalidHeight;
+    if (heightCm < PATIENT_HEIGHT_MIN_CM) return PATIENT_FORM_MESSAGES.heightTooSmall;
+    if (heightCm > PATIENT_HEIGHT_MAX_CM) return PATIENT_FORM_MESSAGES.heightTooLarge;
+    return undefined;
+  }
+  return undefined;
+}
+
 export function validatePatientDraft(input: PatientFormInput, today: Date = new Date()): PatientValidation {
   const errors: PatientFieldErrors = {};
 
@@ -145,7 +183,15 @@ export function validatePatientDraft(input: PatientFormInput, today: Date = new 
   }
   if (!input.clientId) errors.clientId = PATIENT_FORM_MESSAGES.clientRequired;
 
-  const missingOthers = REQUIRED.some((field) => errors[field]);
+  // También valida formato y rangos en los campos ya completados para dar feedback inmediato.
+  for (const field of ['name', 'birthDate', 'weightKg', 'heightCm', 'color'] as const) {
+    if (!errors[field] && input[field].trim()) {
+      const fieldError = validatePatientField(field, input[field], today);
+      if (fieldError) errors[field] = fieldError;
+    }
+  }
+
+  const missingOthers = REQUIRED.some((field) => !input[field].trim());
   if (missingOthers) return { valid: false, value: null, errors, message: PATIENT_FORM_MESSAGES.missing };
   if (errors.clientId) return { valid: false, value: null, errors, message: PATIENT_FORM_MESSAGES.clientRequired };
 

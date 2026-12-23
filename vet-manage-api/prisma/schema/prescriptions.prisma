@@ -1,0 +1,71 @@
+// Receta médica de la atención clínica (HU-34/RF-27..RF-30, Módulo 1).
+// Una receta por cita: se arma mientras la cita está "En curso" y queda en solo
+// lectura cuando la atención clínica se guarda y la cita pasa a "Finalizada".
+
+enum MedicationDoseUnit {
+  MG
+  MCG
+  G
+  ML
+  UI
+  TABLET
+  CAPSULE
+  DROP
+  DOSE
+}
+
+enum AdministrationRoute {
+  ORAL
+  SUBCUTANEOUS
+  INTRAMUSCULAR
+  INTRAVENOUS
+  TOPICAL
+  OPHTHALMIC
+  OTIC
+  RECTAL
+  INHALED
+}
+
+model Prescription {
+  id                 String             @id @default(uuid()) @db.Uuid
+  // La atención clínica también es 1:1 con la cita, así que la receta queda
+  // asociada a la atención de esa cita sin depender de que ya esté guardada.
+  appointmentId      String             @unique @map("appointment_id") @db.Uuid
+  appointment        Cita               @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  patientId          String             @map("patient_id") @db.Uuid
+  patient            Patient            @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  generalIndications String?            @map("general_indications") @db.VarChar(100)
+  observations       String?            @db.VarChar(100)
+  // Veterinario responsable: quien emitió la receta por primera vez.
+  createdByUserId    String             @map("created_by_user_id") @db.Uuid
+  createdBy          User               @relation("PrescriptionCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  updatedByUserId    String?            @map("updated_by_user_id") @db.Uuid
+  updatedBy          User?              @relation("PrescriptionUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: Restrict)
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+  items              PrescriptionItem[]
+
+  @@index([patientId])
+  @@index([createdByUserId])
+  @@index([updatedByUserId])
+  @@map("prescriptions")
+}
+
+// Medicamento de la receta. Se reemplaza el listado completo en cada guardado.
+model PrescriptionItem {
+  id             String              @id @default(uuid()) @db.Uuid
+  prescriptionId String              @map("prescription_id") @db.Uuid
+  prescription   Prescription        @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  position       Int
+  medicationName String              @map("medication_name") @db.VarChar(100)
+  presentation   String              @db.VarChar(60)
+  concentration  String?             @db.VarChar(50)
+  doseAmount     Decimal             @map("dose_amount") @db.Decimal(8, 2)
+  doseUnit       MedicationDoseUnit  @map("dose_unit")
+  route          AdministrationRoute
+  frequency      String              @db.VarChar(60)
+  duration       String              @db.VarChar(60)
+
+  @@unique([prescriptionId, position])
+  @@map("prescription_items")
+}

@@ -17,6 +17,7 @@ export class ListAppointmentsService {
       fechaHora: appointment.fechaHora.toISOString(),
       fechaHoraFin: appointment.fechaHoraFin.toISOString(),
       paciente: appointment.paciente.name,
+      pacienteEstado: appointment.paciente.status,
       sucursal: appointment.sala.sucursal.nombre,
       sala: appointment.sala.nombre,
       veterinario: [
