@@ -1,6 +1,6 @@
 import { getJson, patchJson, postJson } from '../../../infrastructure/api/http-client';
 import type { ReturnableSaleItem, SaleReturnDraft, SaleReturnResult } from '../types';
-import type { BatchDetail, BatchEntryDraft, BatchEntryResult, BatchInventoryMovement, BatchStockAdjustmentDraft, BatchStockAdjustmentResult, BatchWriteOffDraft, BatchWriteOffResult, CatalogItem, ClinicalUseDraft, ClinicalUseResult, Consultation, ExpirationAlert, InventoryCategory, InventoryMovementsPage, Product, ProductDetail, ProductDraft, ProductSearchFilters, Promotion, PromotionDraft, Sale, SaleDraft } from '../types';
+import type { AvailableClinicalSupply, BatchDetail, BatchEntryDraft, BatchEntryResult, BatchInventoryMovement, BatchStockAdjustmentDraft, BatchStockAdjustmentResult, BatchWriteOffDraft, BatchWriteOffResult, CatalogItem, ClinicalAct, ClinicalSuppliesResult, ClinicalSupplyDraft, ClinicalUseDraft, ClinicalUseResult, Consultation, ExpirationAlert, InventoryCategory, InventoryMovementsPage, Product, ProductDetail, ProductDraft, ProductSearchFilters, Promotion, PromotionDraft, Sale, SaleDraft, UsedClinicalSupply } from '../types';
 
 export const inventoryApi = {
   registerBatchWriteOff(draft: BatchWriteOffDraft) {
@@ -12,6 +12,18 @@ export const inventoryApi = {
   },
   registerClinicalUse(draft: ClinicalUseDraft) {
     return postJson<ClinicalUseResult, ClinicalUseDraft>('/inventory/clinical-uses', draft);
+  },
+  listClinicalActs() {
+    return getJson<ClinicalAct[]>('/inventory/clinical-uses/acts');
+  },
+  listAvailableClinicalSupplies() {
+    return getJson<AvailableClinicalSupply[]>('/inventory/clinical-uses/available-supplies');
+  },
+  listUsedClinicalSupplies(appointmentId: string) {
+    return getJson<UsedClinicalSupply[]>(`/inventory/clinical-uses/acts/${encodeURIComponent(appointmentId)}/used`);
+  },
+  registerClinicalSupplies(draft: ClinicalSupplyDraft) {
+    return postJson<ClinicalSuppliesResult, ClinicalSupplyDraft>('/inventory/clinical-uses/multiple', draft);
   },
   listMovements(page = 1, batchId?: string) {
     const query = new URLSearchParams({ page: String(page), pageSize: '20' });

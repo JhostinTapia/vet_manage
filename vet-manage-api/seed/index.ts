@@ -6,6 +6,7 @@ import { seedInventory } from './inventory.seed.ts';
 import { seedBreeds } from './breeds.seed.ts';
 import { seedSpecies } from './species.seed.ts';
 import { seedAgendamiento } from './agendamiento.seed.ts';
+import { seedProcedures } from './procedures.seed.ts';
 import { seedHu28PurchaseOrder } from './modulo-3-tienda-productos/hu-28-purchase-order.seed.ts';
 import { seedHu23Iva } from './modulo-3-tienda-productos/hu-23-iva.seed.ts';
 import { seedHu30Notifications } from './modulo-3-tienda-productos/hu-30-notificaciones.seed.ts';
@@ -41,6 +42,11 @@ try {
   const agendamiento = await seedAgendamiento(prisma);
   console.log(
     `Agendamiento seed completado: ${agendamiento.sucursales} sucursales, ${agendamiento.salas} salas, ${agendamiento.servicios} servicios, ${agendamiento.tarifas} tarifas, ${agendamiento.horariosBase} horarios base, ${agendamiento.disponibilidades} disponibilidades, ${agendamiento.turnosSabado} turnos de sábado, ${agendamiento.bloqueos} bloqueos, ${agendamiento.clientes} clientes, ${agendamiento.pacientes} pacientes y ${agendamiento.citas} citas.`,
+  );
+
+  const procedures = await seedProcedures(prisma);
+  console.log(
+    `Procedures seed completado: ${procedures.types} tipos y ${procedures.procedures} procedimientos clínicos.`,
   );
 
 } finally {

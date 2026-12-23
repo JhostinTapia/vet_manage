@@ -6,19 +6,24 @@ Edición de un cliente desde el listado de clientes (HU-02): acción «Editar» 
 
 ## Requirements
 ### Requirement: Acción «Editar» en el listado de clientes
-La pantalla de clientes SHALL mostrar la acción «Editar» en cada cliente que no esté dado de baja, solo a los usuarios con el permiso `clients:update`.
+El panel de detalle del cliente SHALL mostrar la acción «Editar» cuando el cliente no esté dado de baja, solo a los usuarios con el permiso `clients:update`. Al elegirla, el panel MUST cambiar a modo edición con el formulario del cliente, en lugar de abrir un modal aparte.
 
 #### Scenario: Usuario con permiso
-- **WHEN** una Recepcionista abre el listado de clientes
-- **THEN** cada cliente `ACTIVE` o `INACTIVE` muestra la acción «Editar»
+- **WHEN** una Recepcionista abre el detalle de un cliente `ACTIVE` o `INACTIVE`
+- **THEN** el panel muestra la acción «Editar»
 
 #### Scenario: Cliente dado de baja
-- **WHEN** el listado muestra un cliente `DEACTIVATED`
-- **THEN** ese cliente no muestra la acción «Editar»
+- **WHEN** el usuario abre el detalle de un cliente `DEACTIVATED`
+- **THEN** el panel no muestra la acción «Editar»
 
 #### Scenario: Usuario sin permiso
-- **WHEN** un Técnico Veterinario abre el listado de clientes
-- **THEN** no se muestra la acción «Editar» en ningún cliente
+- **WHEN** un Técnico Veterinario abre el detalle de cualquier cliente
+- **THEN** el panel no muestra la acción «Editar»
+
+#### Scenario: Edición dentro del panel
+- **WHEN** el usuario elige «Editar» en el panel
+- **THEN** el panel muestra el formulario con los datos actuales y los botones «Cancelar» y «Guardar Cambios»
+- **AND** «Cancelar» vuelve al detalle sin llamar a la API
 
 ### Requirement: Formulario de edición con los datos actuales
 Al elegir «Editar», la pantalla SHALL abrir un formulario con los datos actuales del cliente: tipo y número de identificación, primer nombre, primer apellido, correo, código de país con teléfono y dirección. El tipo y el número de identificación MUST mostrarse deshabilitados y en solo lectura, sea Cédula o RUC. Si el cliente no tiene código de país registrado, el formulario MUST mostrar `+593`.

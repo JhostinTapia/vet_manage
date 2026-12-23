@@ -12,6 +12,7 @@ import { UpdatePatientDto } from '../dtos/patients/update-patient.dto.js';
 import { ActivatePatientService } from '../services/patients/activate-patient.service.js';
 import { ChangePatientStatusService } from '../services/patients/change-patient-status.service.js';
 import { DeactivatePatientService } from '../services/patients/deactivate-patient.service.js';
+import { FindPatientService } from '../services/patients/find-patient.service.js';
 import { PATIENT_MESSAGES, RegisterPatientService } from '../services/patients/register-patient.service.js';
 import { SearchPatientsService } from '../services/patients/search-patients.service.js';
 import { UpdatePatientService } from '../services/patients/update-patient.service.js';
@@ -25,6 +26,7 @@ export class PatientsController {
     private readonly deactivatePatientService: DeactivatePatientService,
     private readonly updatePatientService: UpdatePatientService,
     private readonly changePatientStatusService: ChangePatientStatusService,
+    private readonly findPatientService: FindPatientService,
   ) {}
 
   // Recepcionista, Gerente, Veterinario y Técnico tienen pets:read.
@@ -32,6 +34,14 @@ export class PatientsController {
   @RequirePermissions('pets:read')
   async listPatients(@Query() query: SearchPatientsQueryDto) {
     return success(await this.searchPatientsService.search(query));
+  }
+
+  // Consulta un paciente por su UUID para abrir su ficha clínica directamente.
+  @Get(':patientId')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions('pets:read')
+  async findPatient(@Param('patientId', ParseUUIDPipe) patientId: string) {
+    return success(await this.findPatientService.findById(patientId));
   }
 
   // Recepcionista, Gerente y Veterinario tienen pets:create.

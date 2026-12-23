@@ -57,9 +57,13 @@ describe('PatientsController (e2e)', () => {
     findActiveUser: vi.fn(async () => ({ id: 'user-1' })),
     getPermissionKeys: vi.fn(async () => permissions),
   };
-  const speciesRepo = { findById: vi.fn(async (id: string) => speciesDb.find((s) => s.id === id) ?? null) };
+  const speciesRepo = {
+    findById: vi.fn(async (id: string) => speciesDb.find((s) => s.id === id) ?? null),
+    findAll: vi.fn(async () => speciesDb),
+  };
   const breedRepo = {
     findById: vi.fn(async (id: string) => breedsDb.find((b) => b.id === id) ?? null),
+    findByFilters: vi.fn(async () => breedsDb.map((b) => ({ ...b, species: speciesDb.find((s) => s.id === b.speciesId) }))),
     findActiveBySpecies: vi.fn(async (speciesId: string) =>
       breedsDb
         .filter((b) => b.speciesId === speciesId && b.isActive)
@@ -83,10 +87,35 @@ describe('PatientsController (e2e)', () => {
       patients.push(created);
       return created;
     }),
+    lockForUpdate: vi.fn(async () => undefined),
     findForStatusChange: vi.fn(async (id: string) => {
       const patient = patients.find((p) => p.id === id);
       if (!patient) return null;
       return { id: patient.id, code: patient.code, name: patient.name, status: patient.status };
+    }),
+    findRecordById: vi.fn(async (id: string) => {
+      const p = patients.find((item) => item.id === id);
+      if (!p) return null;
+      const client = clientsDb.find((c) => c.id === p.clientId) ?? clientsDb[0];
+      return {
+        id: String(p.id),
+        code: String(p.code),
+        name: String(p.name),
+        gender: p.gender as 'MALE' | 'FEMALE',
+        birthDate: p.birthDate instanceof Date ? p.birthDate : new Date('2023-05-10T00:00:00.000Z'),
+        weightKg: p.weightKg as never,
+        heightCm: p.heightCm as never,
+        reproductiveStatus: p.reproductiveStatus as never,
+        color: (p.color as string | null) ?? null,
+        status: p.status as 'ACTIVE' | 'INACTIVE' | 'DEACTIVATED',
+        deactivatedAt: (p.deactivatedAt as Date | null) ?? null,
+        deactivationReason: (p.deactivationReason as string | null) ?? null,
+        deactivatedBy: null,
+        createdAt: (p.createdAt as Date) ?? new Date('2026-11-19T12:00:00.000Z'),
+        client: { status: client.status, person: client.person },
+        species: p.species ?? speciesDb[0],
+        breed: p.breed ?? breedsDb[0],
+      };
     }),
     countFuturePendingAppointments: vi.fn(async () => futureAppointments),
     updateStatus: vi.fn(async (id: string, status: string) => {
@@ -561,6 +590,65 @@ describe('PatientsController (e2e)', () => {
       patients.push({ id: '11111111-1111-4111-8111-111111111111', code: 'PAC-000001', name: 'Firulais', status: 'ACTIVE' });
       const res = await patch('11111111-1111-4111-8111-111111111111').expect(409);
       expect(res.body.message).toContain('citas futuras');
+    });
+  });
+
+  describe('GET /pets/:patientId (ficha del paciente)', () => {
+    const PATIENT_ID = '11111111-1111-4111-8111-111111111111';
+    const get = (path: string) =>
+      request(app.getHttpServer()).get(path).set('Authorization', 'Bearer token');
+
+    it('devuelve el paciente existente con 200', async () => {
+      permissions = new Set(['pets:read']);
+      patients.push({
+        id: PATIENT_ID,
+        code: 'PAC-000001',
+        name: 'Luna',
+        gender: 'FEMALE',
+        birthDate: new Date('2023-05-10T00:00:00.000Z'),
+        weightKg: 14.5,
+        heightCm: 48,
+        reproductiveStatus: 'NEUTERED',
+        color: 'Dorado',
+        status: 'ACTIVE',
+        clientId: ACTIVE_CLIENT,
+        species: speciesDb[0],
+        breed: breedsDb[0],
+        createdAt: new Date('2026-11-19T12:00:00.000Z'),
+      });
+
+      const res = await get(`/pets/${PATIENT_ID}`).expect(200);
+      expect(res.body.data).toMatchObject({
+        id: PATIENT_ID,
+        code: 'PAC-000001',
+        name: 'Luna',
+        species: { id: DOG, name: 'Canino' },
+        breed: { id: LABRADOR, name: 'Labrador' },
+      });
+    });
+
+    it('responde 404 «Paciente no encontrado» cuando no existe', async () => {
+      permissions = new Set(['pets:read']);
+      const res = await get(`/pets/${MISSING}`).expect(404);
+      expect(res.body.message).toBe('Paciente no encontrado');
+    });
+
+    it('responde 400 cuando el id no es UUID y 403 sin pets:read', async () => {
+      permissions = new Set(['pets:read']);
+      await get('/pets/no-es-uuid').expect(400);
+
+      permissions = new Set([]);
+      await get(`/pets/${PATIENT_ID}`).expect(403);
+    });
+
+    it('mantiene intactas las rutas GET /pets/species y GET /pets/breeds', async () => {
+      permissions = new Set(['species:read', 'breeds:read', 'pets:read']);
+
+      const sp = await get('/pets/species').expect(200);
+      expect(sp.body.data).toHaveLength(2);
+
+      const br = await get('/pets/breeds').expect(200);
+      expect(br.body.data.length).toBeGreaterThan(0);
     });
   });
 });

@@ -7,11 +7,12 @@ export class ApiError extends Error {
   readonly code?: string;
   readonly errors: string[];
   readonly traceId?: string;
+  readonly payload?: unknown;
 
   constructor(
     message: string,
     status: number,
-    options: { code?: string; errors?: string[]; traceId?: string } = {},
+    options: { code?: string; errors?: string[]; traceId?: string; payload?: unknown } = {},
   ) {
     super(message);
     this.status = status;
@@ -19,6 +20,7 @@ export class ApiError extends Error {
     this.code = options.code;
     this.errors = options.errors ?? [];
     this.traceId = options.traceId;
+    this.payload = options.payload;
   }
 }
 
@@ -46,7 +48,7 @@ async function requestJson<T>(path: string, options: RequestInit = {}, retried =
   if (!response.ok) {
 
     if (isApiResponse(body)) {
-      throw new ApiError(body.message, response.status, body);
+      throw new ApiError(body.message, response.status, { ...body, payload: body });
     }
 
     throw new ApiError(`API request failed with status ${response.status}`, response.status);
@@ -59,6 +61,35 @@ async function requestJson<T>(path: string, options: RequestInit = {}, retried =
   }
 
   return body as T;
+}
+
+// Descarga un archivo (por ejemplo, un PDF) con la sesión actual; los errores llegan como JSON.
+async function requestBlob(path: string, retried = false): Promise<Blob> {
+  const token = sessionToken.get();
+  const response = await fetch(`${env.apiUrl}${path}`, {
+    credentials: 'include',
+    headers: {
+      Accept: 'application/pdf, application/octet-stream, application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  if (response.status === 401 && token && !retried) {
+    if (await sessionToken.refresh()) return requestBlob(path, true);
+    sessionToken.expire();
+  }
+
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null);
+    if (isApiResponse(body)) throw new ApiError(body.message, response.status, { ...body, payload: body });
+    throw new ApiError(`API request failed with status ${response.status}`, response.status);
+  }
+
+  return response.blob();
+}
+
+export function getBlob(path: string): Promise<Blob> {
+  return requestBlob(path);
 }
 
 export function getJson<T>(path: string): Promise<T> {

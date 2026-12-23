@@ -10,4 +10,7 @@ export class RegisterClinicalUseDto {
 
   @Allow()
   quantity?: unknown;
+
+  @Allow()
+  items?: unknown;
 }

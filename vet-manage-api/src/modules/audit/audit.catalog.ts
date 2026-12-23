@@ -23,6 +23,7 @@ export const AUDIT_MODULES = {
   procedureTypes: 'Tipos de procedimiento',
   procedures: 'Procedimientos',
   clinicalHistory: 'Historia clínica',
+  clinicalSupplies: 'Insumos utilizados',
   roles: 'Permisos por rol',
   vaccinations: 'Vacunaciones',
 } as const;

@@ -15,12 +15,39 @@
   --color-warning-600: #c48638;
   --color-danger-50: #fff0f0;
   --color-danger-600: #c95e65;
+  /* Tokens aditivos del sistema visual del Módulo 1 ("Cercana y clara") */
+  --color-vm-primary: #3d6ce9;
+  --color-vm-primary-hover: #2f57c8;
+  --color-vm-primary-bright: #4c7dff;
+  --color-vm-primary-50: #edf2ff;
+  --color-vm-primary-100: #dce7ff;
+  --color-vm-bg: #f6f8fc;
+  --color-vm-surface: #ffffff;
+  --color-vm-surface-subtle: #f9fafd;
+  --color-vm-surface-hover: #f8faff;
+  --color-vm-surface-muted: #f1f4fa;
+  --color-vm-border: #e6eaf2;
+  --color-vm-border-subtle: #eef1f6;
+  --color-vm-border-input: #d6dce6;
+  --color-vm-ink: #1c2536;
+  --color-vm-ink-secondary: #4a5866;
+  --color-vm-ink-muted: #5f6b7a;
+  --color-vm-success-bg: #e9f8f1;
+  --color-vm-success-ink: #1e7a52;
+  --color-vm-warning-bg: #fff4e5;
+  --color-vm-warning-ink: #96600f;
+  --color-vm-neutral-bg: #eef0f4;
+  --color-vm-neutral-ink: #4a5866;
+  --color-vm-danger: #c2414b;
+  --color-vm-danger-hover: #a8353e;
+  --color-vm-danger-bg: #fff0f0;
+  --color-vm-danger-border: #f2cdd0;
 }
 
 :root {
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #17202a;
-  background: #f7f9fb;
+  font-family: 'Plus Jakarta Sans', Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #1c2536;
+  background: #f6f8fc;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -28,7 +55,8 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
-button, a { font: inherit; }
+button, a, input, select, textarea { font-family: inherit; }
+button, a { font-size: inherit; }
 button { cursor: pointer; }
 
 
@@ -326,3 +354,9 @@ button { cursor: pointer; }
 .detail-table th[scope="row"] { width: 220px; color: #99a4b0; font-size: 10px; text-transform: uppercase; letter-spacing: .07em; }
 .detail-table td { color: #26323d; }
 .detail-table td small { display: inline; color: #9aa4ae; font-size: 10px; }
+
+/* Alcance tipográfico y de color del sistema visual del Módulo 1 ("Cercana y clara") */
+.vm-scope {
+  font-family: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--color-vm-ink);
+}

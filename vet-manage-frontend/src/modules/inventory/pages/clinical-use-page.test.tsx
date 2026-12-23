@@ -5,95 +5,181 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../../../common/components/toast';
 import { ApiError } from '../../../infrastructure/api/http-client';
 import { inventoryApi } from '../services/inventory-api';
-import type { ClinicalUseResult, Consultation, Product } from '../types';
+import type { AvailableClinicalSupply, ClinicalAct, ClinicalSuppliesResult, UsedClinicalSupply } from '../types';
 import { ClinicalUsePage } from './clinical-use-page';
 
-vi.mock('../services/inventory-api', () => ({ inventoryApi: {
-  listConsultations: vi.fn(), listProducts: vi.fn(), registerClinicalUse: vi.fn(),
-} }));
-
-const consultation: Consultation = {
-  id: 'cita-1', number: 7, date: '2026-12-08T15:00:00.000Z', patientName: 'Luna', veterinarianName: 'Valentina Ruiz',
-};
-const product: Product = {
-  id: 'product-1', code: 'PR-1', name: 'Antiparasitario X', unitPrice: '10', stock: 40, minimumStock: null,
-  category: { id: 'c-1', name: 'Medicamentos' }, brand: { id: 'b-1', name: 'Prueba' }, createdAt: '2026-12-01',
-};
-const result: ClinicalUseResult = {
-  product: { id: 'product-1', stock: 37 },
-  movement: {
-    id: 'm-1', type: 'USO_CLINICO', quantity: 3, reason: 'Uso clínico en la consulta N.º 7',
-    previousBalance: 20, resultingBalance: 17, occurredAt: '2026-12-08T16:00:00.000Z',
-    batch: { id: 'batch-1', code: 'L-ANT-001', product: { id: 'product-1', code: 'PR-1', name: 'Antiparasitario X' } },
-    user: { id: 'u-1', firstName: 'Valentina', lastName: 'Ruiz' },
-    consultation: { id: 'cita-1', number: 7, date: consultation.date, patientName: 'Luna' },
+vi.mock('../services/inventory-api', () => ({
+  inventoryApi: {
+    listClinicalActs: vi.fn(),
+    listAvailableClinicalSupplies: vi.fn(),
+    listUsedClinicalSupplies: vi.fn(),
+    registerClinicalSupplies: vi.fn(),
   },
+}));
+
+const consultation: ClinicalAct = {
+  id: 'cita-1',
+  number: 7,
+  date: '2026-12-08T15:00:00.000Z',
+  patientName: 'Luna',
+  veterinarianName: 'Valentina Ruiz',
+  kind: 'CONSULTATION',
+  procedureName: null,
+  appointmentType: 'CONSULTA',
+};
+const procedure: ClinicalAct = {
+  id: 'cita-2',
+  number: 9,
+  date: '2026-12-08T15:30:00.000Z',
+  patientName: 'Luna',
+  veterinarianName: 'Valentina Ruiz',
+  kind: 'PROCEDURE',
+  procedureName: 'Sutura de herida',
+  appointmentType: 'CIRUGIA',
+};
+const syringe: AvailableClinicalSupply = {
+  id: 'product-1',
+  code: 'PR-1',
+  name: 'Jeringa 3 ml',
+  description: 'Jeringa estéril',
+  stock: 20,
+};
+const gauze: AvailableClinicalSupply = {
+  id: 'product-2',
+  code: 'PR-2',
+  name: 'Gasa estéril',
+  description: 'Gasa para curación',
+  stock: 30,
+};
+const usedItems: UsedClinicalSupply[] = [
+  {
+    id: 'm-1',
+    productId: 'product-1',
+    productName: 'Jeringa 3 ml',
+    description: 'Jeringa estéril',
+    quantity: 2,
+    occurredAt: '2026-12-08T16:00:00.000Z',
+    userName: 'Valentina Ruiz',
+    batchCode: 'L-001',
+  },
+  {
+    id: 'm-2',
+    productId: 'product-2',
+    productName: 'Gasa estéril',
+    description: 'Gasa para curación',
+    quantity: 4,
+    occurredAt: '2026-12-08T16:00:00.000Z',
+    userName: 'Valentina Ruiz',
+    batchCode: 'L-002',
+  },
+];
+const result: ClinicalSuppliesResult = {
+  items: usedItems,
+  products: [
+    { id: 'product-1', stock: 18 },
+    { id: 'product-2', stock: 26 },
+  ],
 };
 
-const renderPage = () => render(<MemoryRouter><ToastProvider><ClinicalUsePage /></ToastProvider></MemoryRouter>);
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <ToastProvider>
+        <ClinicalUsePage />
+      </ToastProvider>
+    </MemoryRouter>,
+  );
 
-async function fillAndSubmit(quantity: string) {
-  const user = userEvent.setup();
-  await user.selectOptions(await screen.findByRole('combobox', { name: 'Consulta' }), 'cita-1');
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Producto' }), 'product-1');
-  await user.type(screen.getByRole('textbox', { name: 'Cantidad utilizada' }), quantity);
-  await user.click(screen.getByRole('button', { name: 'Registrar salida' }));
-  return user;
-}
-
-const confirmWith = async (user: ReturnType<typeof userEvent.setup>) =>
-  user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Confirmar salida' }));
-
-describe('ClinicalUsePage (HU-07)', () => {
+describe('ClinicalUsePage (HU-43)', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(inventoryApi.listConsultations).mockResolvedValue([consultation]);
-    vi.mocked(inventoryApi.listProducts).mockResolvedValue([product]);
-    vi.mocked(inventoryApi.registerClinicalUse).mockResolvedValue(result);
+    vi.mocked(inventoryApi.listClinicalActs).mockResolvedValue([consultation, procedure]);
+    vi.mocked(inventoryApi.listAvailableClinicalSupplies).mockResolvedValue([syringe, gauze]);
+    vi.mocked(inventoryApi.listUsedClinicalSupplies).mockResolvedValue([]);
+    vi.mocked(inventoryApi.registerClinicalSupplies).mockResolvedValue(result);
   });
 
-  it('escenario 1: registra la salida y muestra el lote, las existencias y el responsable', async () => {
+  it('guarda varios insumos a la vez y los muestra con nombre, cantidad y descripción', async () => {
+    const user = userEvent.setup();
     renderPage();
-    const user = await fillAndSubmit('3');
-    expect(inventoryApi.registerClinicalUse).not.toHaveBeenCalled();
-    await confirmWith(user);
 
-    expect(await screen.findByText('L-ANT-001')).toBeInTheDocument();
-    expect(inventoryApi.registerClinicalUse).toHaveBeenCalledExactlyOnceWith({ appointmentId: 'cita-1', productId: 'product-1', quantity: 3 });
-    expect(screen.getByText(/Uso clínico en la consulta N.º 7 .* Valentina Ruiz/)).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /Antiparasitario X \(Existencias: 37\)/ })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Consulta' })).toHaveValue('cita-1');
-    expect(screen.getByRole('textbox', { name: 'Cantidad utilizada' })).toHaveValue('');
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Atención o procedimiento' }), 'cita-1');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Insumo 1' }), 'product-1');
+    await user.clear(screen.getByRole('textbox', { name: 'Cantidad 1' }));
+    await user.type(screen.getByRole('textbox', { name: 'Cantidad 1' }), '2');
+    await user.click(screen.getByRole('button', { name: 'Añadir otro insumo' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Insumo 2' }), 'product-2');
+    await user.clear(screen.getByRole('textbox', { name: 'Cantidad 2' }));
+    await user.type(screen.getByRole('textbox', { name: 'Cantidad 2' }), '4');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(inventoryApi.registerClinicalSupplies).toHaveBeenCalledExactlyOnceWith({
+      appointmentId: 'cita-1',
+      items: [
+        { productId: 'product-1', quantity: 2 },
+        { productId: 'product-2', quantity: 4 },
+      ],
+    });
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('Jeringa 3 ml')).toBeInTheDocument();
+    expect(within(table).getByText('Gasa estéril')).toBeInTheDocument();
+    expect(within(table).getByText('Jeringa estéril')).toBeInTheDocument();
+    expect(within(table).getByText('Gasa para curación')).toBeInTheDocument();
+    expect(within(table).getByText('2')).toBeInTheDocument();
+    expect(within(table).getByText('4')).toBeInTheDocument();
   });
 
-  it('escenario 2: muestra el rechazo por existencias insuficientes y conserva los datos', async () => {
-    const message = 'Unidades de producto insuficiente. Cantidad actual en stock: 2';
-    vi.mocked(inventoryApi.registerClinicalUse).mockRejectedValue(new ApiError(message, 409));
+  it('permite seleccionar el procedimiento y limita la lista a los actos en curso', async () => {
     renderPage();
-    await confirmWith(await fillAndSubmit('3'));
-
-    expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Cantidad utilizada' })).toHaveValue('3');
+    const select = await screen.findByRole('combobox', {
+      name: 'Atención o procedimiento',
+    });
+    expect(within(select).getByRole('option', { name: /Sutura de herida.*Luna/ })).toBeInTheDocument();
+    await userEvent.selectOptions(select, 'cita-2');
+    expect(inventoryApi.listUsedClinicalSupplies).toHaveBeenCalledWith('cita-2');
   });
 
-  it.each(['0', '-1', '2.5', 'abc'])('escenario 3: rechaza la cantidad %s sin enviarla', async (quantity) => {
+  it.each(['0', '-1', '2.5', 'abc'])('rechaza la cantidad %s sin enviarla', async (quantity) => {
+    const user = userEvent.setup();
     renderPage();
-    await fillAndSubmit(quantity);
-    expect(screen.getByText('La cantidad utilizada debe ser un número entero mayor que cero')).toBeInTheDocument();
-    expect(inventoryApi.registerClinicalUse).not.toHaveBeenCalled();
+    await user.selectOptions(
+      await screen.findByRole('combobox', {
+        name: 'Atención o procedimiento',
+      }),
+      'cita-1',
+    );
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Insumo 1' }), 'product-1');
+    await user.clear(screen.getByRole('textbox', { name: 'Cantidad 1' }));
+    await user.type(screen.getByRole('textbox', { name: 'Cantidad 1' }), quantity);
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(screen.getByText('Ingrese una cantidad mayor a cero')).toBeInTheDocument();
+    expect(inventoryApi.registerClinicalSupplies).not.toHaveBeenCalled();
   });
 
-  it('exige la consulta y el producto', async () => {
+  it('no permite seleccionar productos ausentes de la farmacia', async () => {
+    vi.mocked(inventoryApi.listAvailableClinicalSupplies).mockResolvedValue([]);
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: 'Registrar salida' }));
-    expect(screen.getByText('Debe seleccionar una consulta')).toBeInTheDocument();
-    expect(screen.getByText('Debe seleccionar un producto')).toBeInTheDocument();
+    expect(await screen.findByText('El insumo no se encuentra disponible en la farmacia')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
   });
 
-  it('informa cuando no hay consultas o no se pueden cargar', async () => {
-    vi.mocked(inventoryApi.listConsultations).mockRejectedValueOnce(new Error('fallo')).mockResolvedValueOnce([]);
+  it('muestra errores del servidor sin borrar los datos ingresados', async () => {
+    vi.mocked(inventoryApi.registerClinicalSupplies).mockRejectedValue(new ApiError('El insumo no se encuentra disponible en la farmacia', 409));
+    const user = userEvent.setup();
+    renderPage();
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Atención o procedimiento' }), 'cita-1');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Insumo 1' }), 'product-1');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('El insumo no se encuentra disponible en la farmacia')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Insumo 1' })).toHaveValue('product-1');
+  });
+
+  it('informa si no hay atenciones en curso o no se pueden cargar los datos', async () => {
+    vi.mocked(inventoryApi.listClinicalActs).mockRejectedValueOnce(new Error('fallo')).mockResolvedValueOnce([]);
     renderPage();
     await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
-    expect(await screen.findByText('No hay consultas registradas.')).toBeInTheDocument();
+    expect(await screen.findByText('No hay atenciones ni procedimientos en curso.')).toBeInTheDocument();
   });
 });

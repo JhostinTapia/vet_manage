@@ -61,7 +61,7 @@ async function openForm() {
 
 async function fillValid(form: HTMLElement) {
   await userEvent.selectOptions(within(form).getByLabelText(/Vacuna/), 'static-rabia');
-  await userEvent.type(within(form).getByLabelText(/Fecha de aplicación/), '15052026');
+  await userEvent.type(within(form).getByLabelText(/Fecha de aplicación/), '2026-05-15');
   await userEvent.type(within(form).getByLabelText(/Lote/), 'A123');
   await userEvent.type(within(form).getByLabelText(/Dosis/), '1 ml');
 }
@@ -343,6 +343,7 @@ describe('PatientVaccinationsSection (HU-21)', () => {
     expect(screen.queryByRole('form', { name: 'Editar vacunación' })).not.toBeInTheDocument();
     const table = within(screen.getByRole('table', { name: 'Vacunaciones del paciente' }));
     expect(table.getByText('Rabia')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Historial de cambios' }));
     expect(await screen.findByText('Lote: "A123" cambia a "B456"')).toBeInTheDocument();
     expect(vaccinationsApi.listChanges).toHaveBeenCalledTimes(2);
   });

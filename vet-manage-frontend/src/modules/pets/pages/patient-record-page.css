@@ -1,0 +1,536 @@
+/* Ficha del paciente (/pets/:patientId) e Historia clínica — fiel al prototipo */
+
+.patient-record-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.patient-record__breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+}
+
+.patient-record__breadcrumb a {
+  color: var(--color-vm-primary, #3d6ce9);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.patient-record__breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.patient-record__card {
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.patient-record__muted {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+}
+
+/* Cabecera hero del paciente */
+.patient-record__hero {
+  padding: 24px 28px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.patient-record__hero-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.patient-record__hero-main {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.patient-record__avatar {
+  width: 68px;
+  height: 68px;
+  flex: none;
+  border-radius: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.patient-record__hero-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.patient-record__hero-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.patient-record__name {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--color-vm-ink, #1c2536);
+}
+
+.patient-record__hero-meta {
+  font-size: 13.5px;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+}
+
+.patient-record__hero-owner {
+  font-size: 13px;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+}
+
+.patient-record__owner-link {
+  color: var(--color-vm-primary, #3d6ce9);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.patient-record__owner-link:hover {
+  text-decoration: underline;
+}
+
+.patient-record__hero-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* Pestañas inferiores tipo underline del prototipo */
+.patient-record__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  border-top: 1px solid var(--color-vm-border-subtle, #eef1f6);
+}
+
+.patient-record__tab {
+  height: 46px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.patient-record__tab:hover {
+  color: var(--color-vm-ink, #1c2536);
+}
+
+.patient-record__tab[aria-selected="true"] {
+  color: var(--color-vm-primary, #3d6ce9);
+  border-bottom-color: var(--color-vm-primary, #3d6ce9);
+  font-weight: 700;
+}
+
+.patient-record__status-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: var(--color-vm-warning-bg, #fff4e5);
+  color: var(--color-vm-warning-ink, #96600f);
+  font-size: 13px;
+}
+
+/* Datos del paciente — 2 columnas limpias con íconos */
+.patient-record__datos {
+  gap: 20px;
+}
+
+.patient-record__datos-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 36px;
+}
+
+.patient-record__datos-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.patient-record__section-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-vm-ink-muted, #6b7787);
+}
+
+.patient-record__info-list {
+  margin: 0;
+}
+
+.patient-record__info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-vm-border-subtle, #eef1f6);
+}
+
+.patient-record__info-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.patient-record__info-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--color-vm-primary-50, #edf2ff);
+  color: var(--color-vm-primary, #3d6ce9);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.patient-record__info-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.patient-record__info-copy dt {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+}
+
+.patient-record__info-copy dd {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--color-vm-ink, #1c2536);
+  overflow-wrap: anywhere;
+}
+
+.patient-record__owner-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f5f8ff;
+  border: 1px solid var(--color-vm-primary-100, #dce7ff);
+}
+
+.patient-record__owner-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--color-vm-primary-100, #dce7ff);
+  color: var(--color-vm-primary-hover, #2f57c8);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.patient-record__owner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.patient-record__owner-copy strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-vm-ink, #1c2536);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.patient-record__owner-copy span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+}
+
+/* Historia clínica — tarjeta flush del prototipo */
+.clinical-history-card {
+  overflow: hidden;
+}
+
+.clinical-history__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--color-vm-border-subtle, #eef1f6);
+}
+
+.clinical-history__header-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.clinical-history__icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--color-vm-primary-50, #edf2ff);
+  color: var(--color-vm-primary, #3d6ce9);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.clinical-history__icon--lg {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+
+.clinical-history__title {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--color-vm-ink, #1c2536);
+}
+
+.clinical-history__subtitle {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+}
+
+.clinical-history__band {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+  padding: 20px 24px;
+  background: var(--color-vm-surface-subtle, #f9fafd);
+}
+
+.clinical-history__band-col h3 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-vm-ink-muted, #6b7787);
+}
+
+.clinical-history__band-col p {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--color-vm-ink, #1c2536);
+}
+
+.clinical-history__corrections {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 24px 22px;
+  border-top: 1px solid var(--color-vm-border-subtle, #eef1f6);
+}
+
+.clinical-history__corrections h3 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-vm-primary, #3d6ce9);
+}
+
+.clinical-history__corrections-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.clinical-history__correction-item {
+  background: var(--color-vm-bg, #f6f8fc);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-vm-ink, #1c2536);
+}
+
+.clinical-history__correction-item b {
+  font-weight: 600;
+}
+
+.clinical-history__correction-meta {
+  font-size: 12px;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+}
+
+/* Abrir historia clínica (estado vacío editable) */
+.clinical-history__empty-form-card {
+  padding: 26px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.clinical-history__empty-head {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.clinical-history__empty-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--color-vm-ink, #1c2536);
+}
+
+.clinical-history__empty-head p {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+}
+
+.clinical-history__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.clinical-history__chips-label {
+  font-size: 12px;
+  color: var(--color-vm-ink-muted, #5f6b7a);
+  margin-right: 4px;
+}
+
+.clinical-history__chip {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--color-vm-border-input, #d6dce6);
+  background: var(--color-vm-surface, #ffffff);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-vm-ink-secondary, #3a4756);
+  cursor: pointer;
+}
+
+.clinical-history__chip:hover:not(:disabled) {
+  border-color: var(--color-vm-primary, #3d6ce9);
+  color: var(--color-vm-primary, #3d6ce9);
+  background: var(--color-vm-primary-50, #edf2ff);
+}
+
+.clinical-history__warn-banner {
+  background: var(--color-vm-warning-bg, #fff4e5);
+  color: #7a4e0c;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.clinical-history__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.clinical-history__form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.clinical-history__readonly {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--color-vm-bg, #f6f8fc);
+}
+
+.clinical-history__readonly-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-vm-ink-muted, #6b7787);
+  margin-bottom: 5px;
+}
+
+.clinical-history__readonly p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-vm-ink, #1c2536);
+  line-height: 1.55;
+}
+
+@media (max-width: 960px) {
+  .patient-record__datos-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .patient-record__hero {
+    padding: 20px 18px 0;
+  }
+
+  .patient-record__card,
+  .clinical-history__empty-form-card {
+    padding: 20px 18px;
+  }
+
+  .patient-record__tabs {
+    gap: 18px;
+  }
+}

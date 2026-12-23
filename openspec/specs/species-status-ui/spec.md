@@ -6,20 +6,20 @@ Acciones «Activar» e «Inactivar» en la pantalla de especies (`SpeciesPage`) 
 
 ## Requirements
 ### Requirement: Status actions in the species table according to status and permission
-`SpeciesPage` SHALL display, for users with `species:change-status`, only an `"Inactivar"` action for active species and only an `"Activar"` action for inactive species. It SHALL NOT display either action without that permission.
+The species detail panel SHALL display, for users with `species:change-status`, only an `"Inactivar"` action for an active species and only an `"Activar"` action for an inactive species. It SHALL NOT display either action without that permission, and the table rows SHALL NOT display status actions.
 
 #### Scenario: Actions shown according to the species status
-- **WHEN** a Veterinarian views the species table containing an active species and an inactive species
-- **THEN** the active row shows `"Inactivar"` and not `"Activar"`
-- **AND** the inactive row shows `"Activar"` and not `"Inactivar"`
+- **WHEN** a Veterinarian opens the detail panel of an active species and then of an inactive species
+- **THEN** the active species shows `"Inactivar"` and not `"Activar"`
+- **AND** the inactive species shows `"Activar"` and not `"Inactivar"`
 
 #### Scenario: Actions hidden without permission
-- **WHEN** a user without `species:change-status` views the species table
+- **WHEN** a user without `species:change-status` opens the detail panel of a species
 - **THEN** no `"Activar"` or `"Inactivar"` action is rendered
 
-#### Scenario: Actions column with only the status permission
+#### Scenario: Panel with only the status permission
 - **WHEN** a user has `species:change-status` but not `species:update`
-- **THEN** the `"Acciones"` column is shown with the status action and without `"Editar"`
+- **THEN** the panel footer shows the status action and does not show `"Editar datos"`
 
 ### Requirement: Confirmation dialog before changing the species status
 Before calling the backend, `SpeciesPage` SHALL open a confirmation dialog titled `"Inactivar especie"` or `"Activar especie"` that shows the species name and the `Activa → Inactiva` or `Inactiva → Activa` transition, with `"Confirmar"` and `"Cancelar"` actions.

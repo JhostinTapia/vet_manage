@@ -176,6 +176,35 @@ export type ClinicalUseResult = {
   };
 };
 
+export type ClinicalAct = Consultation & {
+  kind: 'CONSULTATION' | 'PROCEDURE';
+  procedureName: string | null;
+  appointmentType: 'CONSULTA' | 'CIRUGIA' | 'EMERGENCIA';
+};
+
+export type AvailableClinicalSupply = Pick<Product, 'id' | 'code' | 'name' | 'description' | 'stock'>;
+
+export type ClinicalSupplyDraft = {
+  appointmentId: string;
+  items: Array<{ productId: string; quantity: number }>;
+};
+
+export type UsedClinicalSupply = {
+  id: string;
+  productId: string;
+  productName: string;
+  description: string;
+  quantity: number;
+  occurredAt: string;
+  userName: string;
+  batchCode: string;
+};
+
+export type ClinicalSuppliesResult = {
+  items: UsedClinicalSupply[];
+  products: Array<{ id: string; stock: number }>;
+};
+
 export type InventoryMovementsPage = {
   items: InventoryMovement[];
   page: number;

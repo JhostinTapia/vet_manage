@@ -232,7 +232,13 @@ classDiagram
     -motivo: String
     -estado: String
   }
+  class Servicio {
+    -nombre: String
+    -duracionMaximaMin: Integer
+    -estado: Boolean
+  }
   note for Cita "Clase del Módulo 2 (Agendamiento de citas). Solo se muestran los atributos que usa el Historial Médico."
+  note for Servicio "Clase del Módulo 2 (Agendamiento de citas). Servicio de agenda opcional al que se asocia un procedimiento."
   note for Insumo "Clase del Módulo 3 (Inventario y ventas). Solo se muestran los atributos que usa el Historial Médico."
 
   Usuario "0..1" --> "1" Persona : perteneceA
@@ -256,6 +262,7 @@ classDiagram
   ProcedimientoClinico "0..*" --> "0..1" Cita : programadoEn
   ProcedimientoClinico "0..*" --> "1" Procedimiento : ejecuta
   Procedimiento "0..*" --> "1" TipoProcedimiento : clasificadoEn
+  Procedimiento "0..*" --> "0..1" Servicio : seAgendaComo
   Procedimiento "1" *-- "0..*" InsumoRequerido : requiere
   InsumoRequerido "0..*" --> "1" Insumo : de
   ActoClinico "1" *-- "0..*" NotaCorreccion : corregidoCon
@@ -418,6 +425,7 @@ Son tres acciones distintas:
 | Clase | Módulo | Uso en este módulo |
 |---|---|---|
 | `Cita` | Módulo 2 – Agendamiento de citas | La atención se registra sobre una cita «En Curso» y la deja «Finalizada». |
+| `Servicio` | Módulo 2 – Agendamiento de citas | Servicio de la agenda en el que se agenda opcionalmente un procedimiento del catálogo (`0..* → 0..1`). |
 | `Insumo` | Módulo 3 – Inventario y ventas | Los insumos utilizados y requeridos apuntan a él; el Módulo 3 descuenta el stock. |
 
 ## 6. Relaciones y multiplicidades principales
@@ -437,6 +445,7 @@ Son tres acciones distintas:
 | AtencionClinica `0..1` — `0..*` ProcedimientoClinico «origina» | Asociación | Opcional: enlaza el procedimiento con la consulta de la que salió. |
 | ProcedimientoClinico `0..*` → `0..1` Cita «programadoEn» | Asociación | Para procedimientos agendados aparte. |
 | ProcedimientoClinico `0..*` → `1` Procedimiento «ejecuta» | Asociación | Cada ejecución es de un procedimiento del catálogo. |
+| Procedimiento `0..*` → `0..1` Servicio «seAgendaComo» | Asociación | Opcional: un servicio de agenda puede agrupar varios procedimientos; sin servicio, el procedimiento solo se registra dentro de una atención clínica. |
 | ActoClinico `1` ◆ `0..1` Receta «prescribe» | Composición | La receta es opcional y hay una por acto. |
 | ActoClinico `1` ◆ `0..*` InsumoUtilizado «consume» | Composición | Vale para atenciones y procedimientos por herencia. |
 

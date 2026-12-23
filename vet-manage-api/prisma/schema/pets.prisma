@@ -73,6 +73,10 @@ model Patient {
   solicitudesEspera SolicitudEspera[]
   // Historia clínica inicial (HU-29). Relación 1:1, creada en primera consulta.
   clinicalHistory   ClinicalHistory?
+  // Atenciones clínicas registradas en consultas (HU-30).
+  clinicalAttentions ClinicalAttention[]
+  // Recetas médicas (HU-34).
+  prescriptions      Prescription[]
 
   // Vacunaciones (HU-21)
   vaccinations Vaccination[]
